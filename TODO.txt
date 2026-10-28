@@ -1,0 +1,13 @@
+BUGS
+----
+* Pie Charts some categories as 'Uncategorized' sometimes.
+
+MODIFICATIONS
+-------------
+* Add Account Filter to Chart Filters.
+* Remove redundant sections from Dashboard.
+* Account balance show/hide unlock from Settings.
+* Color Picker resize to a square. Set color from hex code.
+* Automate scheduled tasks
+	ex - adding monthly bill payment pending txns
+	     taking auto backups daily
