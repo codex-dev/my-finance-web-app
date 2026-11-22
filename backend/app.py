@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import csv
 import io
 import os
@@ -32,6 +33,9 @@ AUTH_PATH = DATA_DIR / "security.json"  # Salt only; never contains the password
 DB_MAGIC = b"MYFINANCE-ENC1\n"
 BACKUP_MAGIC = b"MYFINANCE-BACKUP1\n"
 _engine_lock = RLock()
+# The in-memory SQLite database uses StaticPool (one shared connection). Serialize
+# API requests so concurrent reads/writes and encrypted snapshots cannot race.
+_api_request_lock = asyncio.Lock()
 _is_unlocked = False
 _crypto_key: bytes | None = None
 
@@ -68,6 +72,14 @@ def _migrate_database():
         columns = {column["name"] for column in inspect(engine).get_columns(table_name)}
         if column_name not in columns:
             with engine.begin() as connection: connection.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {declaration}"))
+    account_columns = {column["name"] for column in inspect(engine).get_columns("accounts")}
+    if "sort_order" not in account_columns:
+        with engine.begin() as connection: connection.execute(text("ALTER TABLE accounts ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0"))
+    transaction_columns = {column["name"] for column in inspect(engine).get_columns("transactions")}
+    if "location" not in transaction_columns:
+        with engine.begin() as connection: connection.execute(text("ALTER TABLE transactions ADD COLUMN location VARCHAR(250) NOT NULL DEFAULT ''"))
+    if "payment_type_id" not in transaction_columns:
+        with engine.begin() as connection: connection.execute(text("ALTER TABLE transactions ADD COLUMN payment_type_id INTEGER"))
     pending_columns = {column["name"] for column in inspect(engine).get_columns("pending_payments")}
     if "kind" not in pending_columns:
         with engine.begin() as connection: connection.execute(text("ALTER TABLE pending_payments ADD COLUMN kind VARCHAR(10) NOT NULL DEFAULT 'expense'"))
@@ -137,6 +149,7 @@ class Account(Base):
     account_type: Mapped[str] = mapped_column(String(30), default="bank")
     opening_balance_minor: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
 
 class Category(Base):
     __tablename__ = "categories"
@@ -153,6 +166,13 @@ class Tag(Base):
     name: Mapped[str] = mapped_column(String(50), unique=True)
     bg_color: Mapped[str] = mapped_column(String(7), default="#e8eefc")
 
+class PaymentType(Base):
+    __tablename__ = "payment_types"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(60), unique=True)
+    default_account_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+
 class Transaction(Base):
     __tablename__ = "transactions"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -162,6 +182,8 @@ class Transaction(Base):
     occurred_on: Mapped[date] = mapped_column(Date, index=True)
     occurred_time: Mapped[str] = mapped_column(String(5), default="12:00")
     description: Mapped[str] = mapped_column(String(250), default="")
+    location: Mapped[str] = mapped_column(String(250), default="")
+    payment_type_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     merchant: Mapped[str] = mapped_column(String(120), default="")
     account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"), index=True)
     category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id"), nullable=True)
@@ -313,13 +335,18 @@ def auth_change_password(data: ChangePasswordIn):
 @app.middleware("http")
 async def require_unlock_and_encrypt_writes(request: Request, call_next):
     path = request.url.path
-    open_paths = {"/api/auth/status", "/api/auth/setup", "/api/auth/unlock", "/api/auth/lock", "/api/auth/change-password", "/api/health", "/docs", "/openapi.json", "/redoc"}
-    if path.startswith("/api/") and path not in open_paths and not _is_unlocked and get_db not in app.dependency_overrides:
-        return Response(content=json.dumps({"detail": "App is locked. Enter your password to continue."}), status_code=423, media_type="application/json")
-    response = await call_next(request)
-    if request.method in {"POST", "PUT", "PATCH", "DELETE"} and path.startswith("/api/") and path not in open_paths and response.status_code < 400 and _is_unlocked:
-        _persist_encrypted()
-    return response
+    if not path.startswith("/api/"):
+        return await call_next(request)
+    # StaticPool shares one sqlite connection across worker threads. Keep each
+    # request (including the encrypted snapshot after writes) in one critical section.
+    async with _api_request_lock:
+        open_paths = {"/api/auth/status", "/api/auth/setup", "/api/auth/unlock", "/api/auth/lock", "/api/auth/change-password", "/api/health", "/docs", "/openapi.json", "/redoc"}
+        if path not in open_paths and not _is_unlocked and get_db not in app.dependency_overrides:
+            return Response(content=json.dumps({"detail": "App is locked. Enter your password to continue."}), status_code=423, media_type="application/json")
+        response = await call_next(request)
+        if request.method in {"POST", "PUT", "PATCH", "DELETE"} and path not in open_paths and response.status_code < 400 and _is_unlocked:
+            _persist_encrypted()
+        return response
 
 def get_db():
     db = SessionLocal()
@@ -331,6 +358,7 @@ class AccountIn(BaseModel):
     currency: str = Field(min_length=3, max_length=3)
     account_type: str = "bank"
     opening_balance: str = "0"
+    sort_order: int = 0
     @field_validator("currency")
     @classmethod
     def upper_currency(cls, v): return v.upper()
@@ -362,6 +390,8 @@ class TransactionIn(BaseModel):
     occurred_on: date
     occurred_time: str = "12:00"
     description: str = ""
+    location: str = ""
+    payment_type_id: int | None = None
     account_id: int
     category_id: int | None = None
     tags: list[str] = []
@@ -429,10 +459,10 @@ def account_out(a: Account, db: Session):
     outgoing = db.scalar(select(func.coalesce(func.sum(Transfer.source_amount_minor), 0)).where(Transfer.source_account_id == a.id)) or 0
     incoming = db.scalar(select(func.coalesce(func.sum(Transfer.destination_amount_minor), 0)).where(Transfer.destination_account_id == a.id)) or 0
     bal = a.opening_balance_minor + income - expense - outgoing + incoming
-    return {"id": a.id, "name": a.name, "currency": a.currency, "account_type": a.account_type, "opening_balance": from_minor(a.opening_balance_minor, a.currency), "balance": from_minor(bal, a.currency)}
+    return {"id": a.id, "name": a.name, "currency": a.currency, "account_type": a.account_type, "sort_order": a.sort_order, "opening_balance": from_minor(a.opening_balance_minor, a.currency), "balance": from_minor(bal, a.currency)}
 
 def transaction_out(t: Transaction):
-    return {"id": t.id, "kind": t.kind, "amount": from_minor(t.amount_minor, t.currency), "currency": t.currency, "occurred_on": t.occurred_on.isoformat(), "occurred_time": t.occurred_time, "description": t.description, "account_id": t.account_id, "account_name": t.account.name, "category_id": t.category_id, "category_name": (f"{t.category.parent.name} > {t.category.name}" if t.category.parent_id and t.category.parent else t.category.name) if t.category else "", "tags": [x.name for x in t.tags], "tag_colors": {x.name: x.bg_color for x in t.tags}, "category_font_color": t.category.font_color if t.category else "#334155"}
+    return {"id": t.id, "kind": t.kind, "amount": from_minor(t.amount_minor, t.currency), "currency": t.currency, "occurred_on": t.occurred_on.isoformat(), "occurred_time": t.occurred_time, "description": t.description, "location": t.location or "", "payment_type_id": t.payment_type_id, "account_id": t.account_id, "account_name": t.account.name, "category_id": t.category_id, "category_name": (f"{t.category.parent.name} > {t.category.name}" if t.category.parent_id and t.category.parent else t.category.name) if t.category else "", "tags": [x.name for x in t.tags], "tag_colors": {x.name: x.bg_color for x in t.tags}, "category_font_color": t.category.font_color if t.category else "#334155"}
 
 def get_or_create_tags(db: Session, names: list[str]) -> list[Tag]:
     result = []
@@ -454,6 +484,7 @@ def save_transaction_tag_order(db: Session, transaction: Transaction):
 
 def validate_transaction(db: Session, data: TransactionIn):
     account = db.get(Account, data.account_id)
+    if data.payment_type_id is not None and not db.get(PaymentType, data.payment_type_id): raise HTTPException(404, "Payment type not found")
     if not account: raise HTTPException(404, "Account not found")
     if account.currency != data.currency: raise HTTPException(400, f"Account currency is {account.currency}; transaction currency must match")
     if data.category_id:
@@ -464,10 +495,48 @@ def validate_transaction(db: Session, data: TransactionIn):
     except ValueError as exc: raise HTTPException(422, str(exc)) from exc
 
 @app.get("/api/health")
-def health(): return {"status": "ok", "database": str(DB_PATH)}
+def health(db: Session = Depends(get_db)):
+    # Include a real database round-trip; a live HTTP server alone is not enough
+    # to establish that the in-memory database connection is usable.
+    db.execute(text("SELECT 1"))
+    return {"status": "ok", "database": "ready"}
+
+class PaymentTypeIn(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    default_account_id: int | None = None
+    sort_order: int = 0
+
+@app.get("/api/payment-types")
+def list_payment_types(db: Session = Depends(get_db)):
+    return [{"id": p.id, "name": p.name, "default_account_id": p.default_account_id, "sort_order": p.sort_order} for p in db.scalars(select(PaymentType).order_by(PaymentType.sort_order, PaymentType.name)).all()]
+
+@app.post("/api/payment-types", status_code=201)
+def create_payment_type(data: PaymentTypeIn, db: Session = Depends(get_db)):
+    if data.default_account_id and not db.get(Account, data.default_account_id): raise HTTPException(404, "Default account not found")
+    item = PaymentType(name=data.name.strip(), default_account_id=data.default_account_id, sort_order=data.sort_order); db.add(item)
+    try: db.commit()
+    except Exception as exc: db.rollback(); raise HTTPException(409, "Payment type already exists") from exc
+    db.refresh(item); return {"id":item.id,"name":item.name,"default_account_id":item.default_account_id,"sort_order":item.sort_order}
+
+@app.put("/api/payment-types/{item_id}")
+def update_payment_type(item_id: int, data: PaymentTypeIn, db: Session = Depends(get_db)):
+    item=db.get(PaymentType,item_id)
+    if not item: raise HTTPException(404,"Payment type not found")
+    if data.default_account_id and not db.get(Account,data.default_account_id): raise HTTPException(404,"Default account not found")
+    item.name=data.name.strip(); item.default_account_id=data.default_account_id; item.sort_order=data.sort_order
+    try: db.commit()
+    except Exception as exc: db.rollback(); raise HTTPException(409,"Payment type already exists") from exc
+    return {"id":item.id,"name":item.name,"default_account_id":item.default_account_id,"sort_order":item.sort_order}
+
+@app.delete("/api/payment-types/{item_id}", status_code=204)
+def delete_payment_type(item_id: int, db: Session = Depends(get_db)):
+    item=db.get(PaymentType,item_id)
+    if not item: raise HTTPException(404,"Payment type not found")
+    for tx in db.scalars(select(Transaction).where(Transaction.payment_type_id==item_id)).all(): tx.payment_type_id=None
+    db.delete(item); db.commit(); return Response(status_code=204)
 
 @app.get("/api/accounts")
-def accounts(db: Session = Depends(get_db)): return [account_out(a, db) for a in db.scalars(select(Account).order_by(Account.name)).all()]
+def accounts(db: Session = Depends(get_db)): return [account_out(a, db) for a in db.scalars(select(Account).order_by(Account.sort_order, Account.name)).all()]
 
 def account_opening_minor(data: AccountIn) -> int:
     if not data.currency.isalpha(): raise HTTPException(422, "Currency must be an ISO-style 3-letter code")
@@ -479,7 +548,7 @@ def account_opening_minor(data: AccountIn) -> int:
 @app.post("/api/accounts", status_code=201)
 def create_account(data: AccountIn, db: Session = Depends(get_db)):
     opening = account_opening_minor(data)
-    a = Account(name=data.name.strip(), currency=data.currency, account_type=data.account_type, opening_balance_minor=opening)
+    a = Account(name=data.name.strip(), currency=data.currency, account_type=data.account_type, opening_balance_minor=opening, sort_order=data.sort_order)
     db.add(a)
     try: db.commit()
     except Exception as exc: db.rollback(); raise HTTPException(409, "Account name already exists") from exc
@@ -492,7 +561,7 @@ def update_account(account_id: int, data: AccountIn, db: Session = Depends(get_d
     has_records = bool(db.scalar(select(func.count()).select_from(Transaction).where(Transaction.account_id == account_id)) or db.scalar(select(func.count()).select_from(Transfer).where(or_(Transfer.source_account_id == account_id, Transfer.destination_account_id == account_id))))
     if has_records and data.currency != a.currency:
         raise HTTPException(409, "Currency cannot be changed while this account has transactions or transfers")
-    a.name = data.name.strip(); a.currency = data.currency; a.account_type = data.account_type; a.opening_balance_minor = account_opening_minor(data)
+    a.name = data.name.strip(); a.currency = data.currency; a.account_type = data.account_type; a.opening_balance_minor = account_opening_minor(data); a.sort_order = data.sort_order
     try: db.commit()
     except Exception as exc: db.rollback(); raise HTTPException(409, "Account name already exists") from exc
     db.refresh(a); return account_out(a, db)
@@ -506,6 +575,7 @@ def delete_account(account_id: int, db: Session = Depends(get_db)):
     if transaction_count or transfer_count:
         raise HTTPException(409, "This account has records. Reassign or delete its transactions and transfers before deleting the account; records have not been changed.")
     db.execute(update(PendingPayment).where(PendingPayment.account_id == account_id).values(account_id=None))
+    db.execute(update(PaymentType).where(PaymentType.default_account_id == account_id).values(default_account_id=None))
     db.delete(a); db.commit(); return Response(status_code=204)
 
 def category_out(c: Category, db: Session):
@@ -783,7 +853,7 @@ def undo_pending_payment(pending_id: int, db: Session = Depends(get_db)):
 @app.post("/api/transactions", status_code=201)
 def create_transaction(data: TransactionIn, db: Session = Depends(get_db)):
     amount = validate_transaction(db, data)
-    t = Transaction(kind=data.kind, amount_minor=amount, currency=data.currency, occurred_on=data.occurred_on, occurred_time=data.occurred_time, description=data.description.strip(), account_id=data.account_id, category_id=data.category_id, tags=get_or_create_tags(db, data.tags))
+    t = Transaction(kind=data.kind, amount_minor=amount, currency=data.currency, occurred_on=data.occurred_on, occurred_time=data.occurred_time, description=data.description.strip(), location=data.location.strip(), payment_type_id=data.payment_type_id, account_id=data.account_id, category_id=data.category_id, tags=get_or_create_tags(db, data.tags))
     db.add(t); db.flush(); save_transaction_tag_order(db, t); db.commit(); db.refresh(t); return transaction_out(t)
 
 @app.put("/api/transactions/{transaction_id}")
@@ -791,7 +861,7 @@ def update_transaction(transaction_id: int, data: TransactionIn, db: Session = D
     t = db.get(Transaction, transaction_id)
     if not t: raise HTTPException(404, "Transaction not found")
     amount = validate_transaction(db, data)
-    t.kind=data.kind; t.amount_minor=amount; t.currency=data.currency; t.occurred_on=data.occurred_on; t.occurred_time=data.occurred_time; t.description=data.description.strip(); t.account_id=data.account_id; t.category_id=data.category_id; t.tags=get_or_create_tags(db, data.tags)
+    t.kind=data.kind; t.amount_minor=amount; t.currency=data.currency; t.occurred_on=data.occurred_on; t.occurred_time=data.occurred_time; t.description=data.description.strip(); t.location=data.location.strip(); t.payment_type_id=data.payment_type_id; t.account_id=data.account_id; t.category_id=data.category_id; t.tags=get_or_create_tags(db, data.tags)
     save_transaction_tag_order(db, t); db.commit(); db.refresh(t); return transaction_out(t)
 
 @app.delete("/api/transactions/{transaction_id}", status_code=204)
@@ -905,7 +975,8 @@ def report_summary(date_from: date | None = None, date_to: date | None = None, d
     by_category = {}
     for t in rows:
         if t.kind != "expense": continue
-        key = (t.category.name if t.category else "Uncategorized", t.currency)
+        category_label = (f"{t.category.parent.name} > {t.category.name}" if t.category.parent_id and t.category.parent else t.category.name) if t.category else "Uncategorized"
+        key = (category_label, t.currency)
         by_category[key] = by_category.get(key, 0) + t.amount_minor
     return {"by_currency": sorted(result, key=lambda x:x["currency"]), "expenses_by_category": [{"category": k[0], "currency": k[1], "amount": from_minor(v,k[1])} for k,v in sorted(by_category.items())], "note": "Amounts are grouped by currency and are not added across currencies."}
 
@@ -916,7 +987,7 @@ def export_csv(db: Session = Depends(get_db)):
     writer = csv.writer(output)
     writer.writerow([
         "record_id", "date", "time", "type", "amount", "currency",
-        "description", "account", "destination_account", "destination_currency",
+        "description", "location", "payment_type_id", "account", "destination_account", "destination_currency",
         "destination_amount", "category", "subcategory", "tags",
     ])
     transactions = db.scalars(select(Transaction).order_by(
@@ -929,7 +1000,7 @@ def export_csv(db: Session = Depends(get_db)):
         writer.writerow([
             f"{t.kind[:3].upper()}-{t.id:06d}", t.occurred_on.isoformat(),
             t.occurred_time or "", t.kind, from_minor(t.amount_minor, t.currency), t.currency,
-            t.description or "", t.account.name if t.account else "", "", "", "",
+            t.description or "", t.location or "", t.payment_type_id or "", t.account.name if t.account else "", "", "", "",
             parent_name or category_name, category_name if parent_name else "",
             ", ".join(tag.name for tag in t.tags),
         ])
@@ -942,7 +1013,7 @@ def export_csv(db: Session = Depends(get_db)):
         writer.writerow([
             f"TRF-{t.id:06d}", t.occurred_on.isoformat(), t.occurred_time or "", "transfer",
             from_minor(t.source_amount_minor, t.source_currency), t.source_currency,
-            t.description or "", source.name if source else "", destination.name if destination else "",
+            t.description or "", "", "", source.name if source else "", destination.name if destination else "",
             t.destination_currency, from_minor(t.destination_amount_minor, t.destination_currency), "", "",
             ", ".join(tag for tag in (t.tags_text or "").split("\n") if tag),
         ])

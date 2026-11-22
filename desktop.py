@@ -40,10 +40,17 @@ def main() -> None:
     os.environ["FINANCE_DESKTOP"] = "1"
     port = free_port()
     url = f"http://127.0.0.1:{port}"
-    config = uvicorn.Config("backend.app:app", host="127.0.0.1", port=port, log_level="error", access_log=False)
-    server = uvicorn.Server(config)
-    thread = threading.Thread(target=server.run, name="MyFinanceAPI", daemon=True)
-    thread.start()
+    def start_backend():
+        config = uvicorn.Config(
+            "backend.app:app", host="127.0.0.1", port=port,
+            log_level="error", access_log=False, timeout_keep_alive=30,
+        )
+        server = uvicorn.Server(config)
+        thread = threading.Thread(target=server.run, name="MyFinanceAPI", daemon=True)
+        thread.start()
+        return server, thread
+
+    server, thread = start_backend()
     if not wait_for_service(url + "/api/health"):
         raise RuntimeError("My Finance could not start its local service. Try launching it again.")
     # pywebview create_window() does not support an ``icon`` keyword.
@@ -52,9 +59,24 @@ def main() -> None:
         "My Finance", url, width=1280, height=850, min_size=(900, 620),
         background_color="#f6f8fb", text_select=True,
     )
+    stop_monitor = threading.Event()
+
+    def keep_backend_alive():
+        nonlocal server, thread
+        while not stop_monitor.wait(3):
+            if not thread.is_alive():
+                server, thread = start_backend()
+                if not wait_for_service(url + "/api/health", timeout=15):
+                    # Leave the failure visible to the frontend health monitor;
+                    # retry again on the next watchdog cycle.
+                    continue
+
+    monitor = threading.Thread(target=keep_backend_alive, name="MyFinanceWatchdog", daemon=True)
+    monitor.start()
     try:
         webview.start(debug=False)
     finally:
+        stop_monitor.set()
         server.should_exit = True
         thread.join(timeout=5)
 

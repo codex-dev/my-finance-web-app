@@ -11,3 +11,25 @@ MODIFICATIONS
 * Automate scheduled tasks
 	ex - adding monthly bill payment pending txns
 	     taking auto backups daily
+* Different Types of Payments, set default account for each payment type
+* Add Location field for transactions
+* Chart Filters- set "This Month" selected by default
+* record seconds as well when saving time. for manual inputs take seconds as 00.
+* show cat, sub cat count under search bar. changes according to search result count. 
+* show sub cat count in front of cat name.
+* sort cats, subcats by records count.
+* show tags count under search bar. changes according to search result count.
+* sort tags by alphabetical, record count.
+* schedule recurring payments to be automatically added to pending payments at the start of each month.
+* handle longer description/multi tag problem in transaction list
+* pagination 
+* track 'owed amounts' (not borrowed)
+* transactions multi select, show total income/exp in groups
+* txn list date range filtering, amount range filtering
+* income vs expenses over time for a year period doesn't show datapoints for each transacted date.
+* existing issue - multiple subcats cannot have same name. no fix needed.
+* backend connection issues. set categories are show incorrectly in records and charts. txns, categories lists not refreshed as soon as they are updated.
+
+supabase
+render
+cron jobs

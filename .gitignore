@@ -4,5 +4,3 @@ __pycache__/
 node_modules/
 frontend/dist/
 *.py[cod]
-build/
-dist/

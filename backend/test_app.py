@@ -328,3 +328,43 @@ def test_category_and_tag_counts_include_pending_records_and_tag_changes_propaga
     category_deleted = client.delete(f"/api/categories/{category['id']}")
     assert category_deleted.status_code == 204
     assert client.get('/api/pending-payments').json()[0]['category_id'] is None
+
+
+def test_health_endpoint_checks_database_connection():
+    response = client.get('/api/health')
+    assert response.status_code == 200
+    assert response.json()['status'] == 'ok'
+    assert response.json()['database'] == 'ready'
+
+
+def test_chart_summary_uses_full_category_and_subcategory_path():
+    account = client.post('/api/accounts', json={'name':'Chart label account','currency':'LKR','opening_balance':'0'}).json()
+    parent = client.post('/api/categories', json={'name':'Transport','kind':'expense'}).json()
+    child = client.post('/api/categories', json={'name':'Fuel','kind':'expense','parent_id':parent['id']}).json()
+    created = client.post('/api/transactions', json={'kind':'expense','amount':'125','currency':'LKR','occurred_on':date.today().isoformat(),'account_id':account['id'],'category_id':child['id']})
+    assert created.status_code == 201, created.text
+    summary = client.get('/api/reports/summary').json()
+    assert summary['expenses_by_category'] == [{'category':'Transport > Fuel','currency':'LKR','amount':'125.00'}]
+
+def test_payment_type_default_account_and_transaction_location():
+    account = client.post('/api/accounts', json={'name':'Wallet','currency':'LKR','opening_balance':'0','sort_order':2}).json()
+    payment_type = client.post('/api/payment-types', json={'name':'Cash','default_account_id':account['id']})
+    assert payment_type.status_code == 201, payment_type.text
+    tx = client.post('/api/transactions', json={
+        'kind':'expense','amount':'125','currency':'LKR','occurred_on':date.today().isoformat(),
+        'account_id':account['id'],'payment_type_id':payment_type.json()['id'],
+        'location':'Galle Fort','description':'Lunch'
+    })
+    assert tx.status_code == 201, tx.text
+    assert tx.json()['location'] == 'Galle Fort'
+    assert tx.json()['payment_type_id'] == payment_type.json()['id']
+    assert client.get('/api/payment-types').json()[0]['default_account_id'] == account['id']
+
+
+def test_account_dropdown_order_is_persisted():
+    second = client.post('/api/accounts', json={'name':'Wallet','currency':'LKR','opening_balance':'0','sort_order':0}).json()
+    first = client.post('/api/accounts', json={'name':'Bank','currency':'LKR','opening_balance':'0','sort_order':1}).json()
+    assert [a['name'] for a in client.get('/api/accounts').json()] == ['Wallet','Bank']
+    client.put(f"/api/accounts/{first['id']}", json={'name':'Bank','currency':'LKR','account_type':'bank','opening_balance':'0','sort_order':0})
+    client.put(f"/api/accounts/{second['id']}", json={'name':'Wallet','currency':'LKR','account_type':'bank','opening_balance':'0','sort_order':1})
+    assert [a['name'] for a in client.get('/api/accounts').json()] == ['Bank','Wallet']
