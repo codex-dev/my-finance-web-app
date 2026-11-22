@@ -164,11 +164,6 @@ class ExchangeRate(Base):
 # The Supabase tables are provisioned explicitly in the project; the app does not
 # create or mutate the production schema at startup.
 app = FastAPI(title="My Finance API", version="2.0.0")
-allowed_origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173").split(",") if x.strip()]
-app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_credentials=False,
-                   allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-                   allow_headers=["Authorization", "Content-Type"])
-
 @app.middleware("http")
 async def verify_supabase_session(request: Request, call_next):
     path = request.url.path
@@ -196,6 +191,14 @@ async def verify_supabase_session(request: Request, call_next):
     except Exception:
         return Response(content='{"detail":"Your session is invalid or expired. Please sign in again."}', status_code=401, media_type="application/json")
     return await call_next(request)
+
+# Register CORS after the authentication middleware so CORS wraps it. This ensures
+# CORS headers are included even when authentication returns a 401/403 response,
+# and browser OPTIONS preflight requests reach the CORS middleware first.
+allowed_origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173").split(",") if x.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_credentials=False,
+                   allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+                   allow_headers=["Authorization", "Content-Type"])
 
 def get_db():
     db = SessionLocal()
