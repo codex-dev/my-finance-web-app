@@ -1,121 +1,41 @@
 from __future__ import annotations
 
-import asyncio
 import csv
 import io
 import os
-import json
-import sqlite3
-import base64
-import hashlib
-import secrets
 import sys
-from threading import RLock
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Literal
 
+import jwt
+from jwt import PyJWKClient
+from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Query, Response, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import (Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, update,
-                        create_engine, func, or_, select)
-from sqlalchemy import inspect, text
+                        create_engine, func, or_, select, text)
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
-from sqlalchemy.pool import StaticPool
-from cryptography.fernet import Fernet, InvalidToken
 
-DATA_DIR = Path(os.environ.get("FINANCE_DATA_DIR", Path.home() / ".local-finance-app"))
-DATA_DIR.mkdir(parents=True, exist_ok=True)
-DB_PATH = DATA_DIR / "finance.db"  # Encrypted Fernet payload while locked/stopped.
-AUTH_PATH = DATA_DIR / "security.json"  # Salt only; never contains the password.
-DB_MAGIC = b"MYFINANCE-ENC1\n"
-BACKUP_MAGIC = b"MYFINANCE-BACKUP1\n"
-_engine_lock = RLock()
-# The in-memory SQLite database uses StaticPool (one shared connection). Serialize
-# API requests so concurrent reads/writes and encrypted snapshots cannot race.
-_api_request_lock = asyncio.Lock()
-_is_unlocked = False
-_crypto_key: bytes | None = None
+# Load backend/.env for local development. Render supplies these values as environment variables.
+load_dotenv(Path(__file__).resolve().parent / ".env")
+DATABASE_URL = os.getenv("DATABASE_URL", "")
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
+ALLOWED_USER_ID = os.getenv("ALLOWED_USER_ID", "")
+SUPABASE_JWT_SECRET = os.getenv("SUPABASE_JWT_SECRET", "")
+if not DATABASE_URL:
+    raise RuntimeError("DATABASE_URL is missing. Configure it in backend/.env or the hosting environment.")
+if DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
+if not SUPABASE_URL or not ALLOWED_USER_ID:
+    raise RuntimeError("SUPABASE_URL and ALLOWED_USER_ID must be configured.")
 
-def _new_memory_engine():
-    return create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-
-engine = _new_memory_engine()
+# PostgreSQL is the only application database. No in-memory or local-file database fallback.
+engine = create_engine(DATABASE_URL, pool_pre_ping=True, connect_args={"sslmode": "require"})
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
-
-def _derive_key(password: str, salt: bytes) -> bytes:
-    raw = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 600_000, dklen=32)
-    return base64.urlsafe_b64encode(raw)
-
-def _serialize_database() -> bytes:
-    with engine.connect() as conn:
-        raw = conn.connection.driver_connection
-        return raw.serialize()
-
-def _replace_database(data: bytes | None = None):
-    global engine, SessionLocal
-    with _engine_lock:
-        try: engine.dispose()
-        except Exception: pass
-        engine = _new_memory_engine()
-        if data:
-            with engine.connect() as conn:
-                conn.connection.driver_connection.deserialize(data)
-        Base.metadata.create_all(engine)
-        SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
-        _migrate_database()
-
-def _migrate_database():
-    for table_name, column_name, declaration in (("categories", "font_color", "VARCHAR(7) NOT NULL DEFAULT '#334155'"), ("tags", "bg_color", "VARCHAR(7) NOT NULL DEFAULT '#e8eefc'")):
-        columns = {column["name"] for column in inspect(engine).get_columns(table_name)}
-        if column_name not in columns:
-            with engine.begin() as connection: connection.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {declaration}"))
-    account_columns = {column["name"] for column in inspect(engine).get_columns("accounts")}
-    if "sort_order" not in account_columns:
-        with engine.begin() as connection: connection.execute(text("ALTER TABLE accounts ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0"))
-    transaction_columns = {column["name"] for column in inspect(engine).get_columns("transactions")}
-    if "location" not in transaction_columns:
-        with engine.begin() as connection: connection.execute(text("ALTER TABLE transactions ADD COLUMN location VARCHAR(250) NOT NULL DEFAULT ''"))
-    if "payment_type_id" not in transaction_columns:
-        with engine.begin() as connection: connection.execute(text("ALTER TABLE transactions ADD COLUMN payment_type_id INTEGER"))
-    pending_columns = {column["name"] for column in inspect(engine).get_columns("pending_payments")}
-    if "kind" not in pending_columns:
-        with engine.begin() as connection: connection.execute(text("ALTER TABLE pending_payments ADD COLUMN kind VARCHAR(10) NOT NULL DEFAULT 'expense'"))
-    if "amount_value" not in pending_columns:
-        with engine.begin() as connection: connection.execute(text("ALTER TABLE pending_payments ADD COLUMN amount_value TEXT"))
-    if "account_id" not in pending_columns:
-        with engine.begin() as connection: connection.execute(text("ALTER TABLE pending_payments ADD COLUMN account_id INTEGER"))
-    transaction_columns = {column["name"] for column in inspect(engine).get_columns("transactions")}
-    if "source_pending_id" not in transaction_columns:
-        with engine.begin() as connection: connection.execute(text("ALTER TABLE transactions ADD COLUMN source_pending_id INTEGER"))
-    tag_link_columns = {column["name"] for column in inspect(engine).get_columns("transaction_tags")}
-    if "position" not in tag_link_columns:
-        with engine.begin() as connection:
-            connection.execute(text("ALTER TABLE transaction_tags ADD COLUMN position INTEGER NOT NULL DEFAULT 0"))
-            # Existing order was not persisted historically; use stable tag id order for legacy records.
-            connection.execute(text("UPDATE transaction_tags SET position = tag_id"))
-    for table_name in ("transactions", "transfers"):
-        columns = {column["name"] for column in inspect(engine).get_columns(table_name)}
-        if "occurred_time" not in columns:
-            with engine.begin() as connection: connection.execute(text(f"ALTER TABLE {table_name} ADD COLUMN occurred_time VARCHAR(5) NOT NULL DEFAULT '12:00'"))
-        if table_name == "transfers" and "tags_text" not in columns:
-            with engine.begin() as connection: connection.execute(text("ALTER TABLE transfers ADD COLUMN tags_text TEXT NOT NULL DEFAULT ''"))
-
-def _persist_encrypted():
-    if not _is_unlocked or not _crypto_key: return
-    payload = Fernet(_crypto_key).encrypt(_serialize_database())
-    temp = DB_PATH.with_suffix(".tmp")
-    temp.write_bytes(DB_MAGIC + payload)
-    temp.replace(DB_PATH)
-
-def _load_legacy_database() -> bytes | None:
-    if not DB_PATH.exists(): return None
-    raw = DB_PATH.read_bytes()
-    if raw.startswith(DB_MAGIC): return None
-    if raw.startswith(b"SQLite format 3\x00"): return raw
-    raise ValueError("The finance database format is not recognized. Restore a valid backup before continuing.")
+_jwks_client = PyJWKClient(f"{SUPABASE_URL}/auth/v1/.well-known/jwks.json", cache_keys=True)
 
 # ISO currency code -> number of decimal places. Extend this map if you need unusual currencies.
 CURRENCY_SCALE = {"BIF": 0, "CLP": 0, "DJF": 0, "GNF": 0, "ISK": 0, "JPY": 0, "KMF": 0, "KRW": 0, "PYG": 0, "RWF": 0, "UGX": 0, "VND": 0, "VUV": 0, "XAF": 0, "XOF": 0, "XPF": 0, "BHD": 3, "IQD": 3, "JOD": 3, "KWD": 3, "LYD": 3, "OMR": 3, "TND": 3}
@@ -184,7 +104,6 @@ class Transaction(Base):
     description: Mapped[str] = mapped_column(String(250), default="")
     location: Mapped[str] = mapped_column(String(250), default="")
     payment_type_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    merchant: Mapped[str] = mapped_column(String(120), default="")
     account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"), index=True)
     category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id"), nullable=True)
     # Keep provenance even if the corresponding pending row is later deleted.
@@ -242,111 +161,41 @@ class ExchangeRate(Base):
     rate_date: Mapped[date] = mapped_column(Date, index=True)
     rate: Mapped[str] = mapped_column(String(40)) # quote units per 1 base unit, exact decimal string
 
-Base.metadata.create_all(engine)
-_migrate_database()
-
-app = FastAPI(title="My Finance API", version="1.0.0")
-app.add_middleware(CORSMiddleware, allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"], allow_credentials=False, allow_methods=["GET", "POST", "PUT", "DELETE"], allow_headers=["*"])
-
-class PasswordIn(BaseModel):
-    password: str = Field(min_length=10, max_length=256)
-
-class ChangePasswordIn(BaseModel):
-    current_password: str = Field(min_length=1, max_length=256)
-    new_password: str = Field(min_length=10, max_length=256)
-
-class ImportDatabaseIn(BaseModel):
-    filename: str = Field(min_length=1, max_length=255)
-    data_base64: str = Field(min_length=1)
-    # Omitted when first attempting a silent import with the currently unlocked key.
-    password: str | None = Field(default=None, min_length=1, max_length=256)
-
-@app.get("/api/auth/status")
-def auth_status():
-    configured = AUTH_PATH.exists()
-    return {"configured": configured, "unlocked": _is_unlocked, "legacy_data": bool(DB_PATH.exists() and not DB_PATH.read_bytes().startswith(DB_MAGIC)) if DB_PATH.exists() else False}
-
-@app.post("/api/auth/setup")
-def auth_setup(data: PasswordIn):
-    global _is_unlocked, _crypto_key
-    if AUTH_PATH.exists(): raise HTTPException(409, "A password is already configured. Unlock the app instead.")
-    if len(data.password) < 10: raise HTTPException(422, "Use at least 10 characters for your password.")
-    if DB_PATH.exists() and DB_PATH.read_bytes().startswith(DB_MAGIC):
-        raise HTTPException(500, "An encrypted database exists but its password metadata is missing. Do not reset or delete these files; restore security.json from the same backup set.")
-    try: legacy = _load_legacy_database()
-    except ValueError as exc: raise HTTPException(400, str(exc))
-    salt = secrets.token_bytes(16)
-    key = _derive_key(data.password, salt)
-    if legacy:
-        _replace_database(legacy)
-    else:
-        _replace_database()
-    AUTH_PATH.write_text(json.dumps({"salt": base64.b64encode(salt).decode("ascii"), "kdf": "PBKDF2-HMAC-SHA256-600000", "format": 1}), encoding="utf-8")
-    _crypto_key = key
-    _is_unlocked = True
-    _persist_encrypted()
-    # Remove the legacy plaintext SQLite database only after encrypted replacement is safely written.
-    return {"unlocked": True, "message": "Password configured and database encrypted."}
-
-@app.post("/api/auth/unlock")
-def auth_unlock(data: PasswordIn):
-    global _is_unlocked, _crypto_key
-    if not AUTH_PATH.exists(): raise HTTPException(409, "Set up a password first.")
-    config = json.loads(AUTH_PATH.read_text(encoding="utf-8"))
-    key = _derive_key(data.password, base64.b64decode(config["salt"]))
-    if not DB_PATH.exists(): raise HTTPException(500, "Encrypted database is missing. Restore a backup.")
-    raw = DB_PATH.read_bytes()
-    try:
-        if not raw.startswith(DB_MAGIC): raise InvalidToken
-        plain = Fernet(key).decrypt(raw[len(DB_MAGIC):])
-    except InvalidToken: raise HTTPException(401, "Incorrect password or encrypted database is damaged.")
-    _replace_database(plain)
-    _crypto_key = key
-    _is_unlocked = True
-    return {"unlocked": True}
-
-@app.post("/api/auth/lock")
-def auth_lock():
-    global _is_unlocked, _crypto_key
-    if _is_unlocked: _persist_encrypted()
-    _is_unlocked = False
-    _crypto_key = None
-    _replace_database()
-    return {"locked": True}
-
-@app.post("/api/auth/change-password")
-def auth_change_password(data: ChangePasswordIn):
-    global _crypto_key
-    if not _is_unlocked or not _crypto_key: raise HTTPException(423, "Unlock the app first.")
-    try: current = Fernet(_crypto_key).decrypt(DB_PATH.read_bytes()[len(DB_MAGIC):])
-    except Exception: current = _serialize_database()
-    config = json.loads(AUTH_PATH.read_text(encoding="utf-8"))
-    old_key = _derive_key(data.current_password, base64.b64decode(config["salt"]))
-    try: Fernet(old_key).decrypt(DB_PATH.read_bytes()[len(DB_MAGIC):])
-    except Exception: raise HTTPException(401, "Current password is incorrect.")
-    salt = secrets.token_bytes(16)
-    new_key = _derive_key(data.new_password, salt)
-    AUTH_PATH.write_text(json.dumps({"salt": base64.b64encode(salt).decode("ascii"), "kdf": "PBKDF2-HMAC-SHA256-600000", "format": 1}), encoding="utf-8")
-    _crypto_key = new_key
-    payload = DB_MAGIC + Fernet(new_key).encrypt(current)
-    temp = DB_PATH.with_suffix(".tmp"); temp.write_bytes(payload); temp.replace(DB_PATH)
-    return {"changed": True}
+# The Supabase tables are provisioned explicitly in the project; the app does not
+# create or mutate the production schema at startup.
+app = FastAPI(title="My Finance API", version="2.0.0")
+allowed_origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173").split(",") if x.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_credentials=False,
+                   allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+                   allow_headers=["Authorization", "Content-Type"])
 
 @app.middleware("http")
-async def require_unlock_and_encrypt_writes(request: Request, call_next):
+async def verify_supabase_session(request: Request, call_next):
     path = request.url.path
-    if not path.startswith("/api/"):
+    if not path.startswith("/api/") or path == "/api/health":
         return await call_next(request)
-    # StaticPool shares one sqlite connection across worker threads. Keep each
-    # request (including the encrypted snapshot after writes) in one critical section.
-    async with _api_request_lock:
-        open_paths = {"/api/auth/status", "/api/auth/setup", "/api/auth/unlock", "/api/auth/lock", "/api/auth/change-password", "/api/health", "/docs", "/openapi.json", "/redoc"}
-        if path not in open_paths and not _is_unlocked and get_db not in app.dependency_overrides:
-            return Response(content=json.dumps({"detail": "App is locked. Enter your password to continue."}), status_code=423, media_type="application/json")
-        response = await call_next(request)
-        if request.method in {"POST", "PUT", "PATCH", "DELETE"} and path not in open_paths and response.status_code < 400 and _is_unlocked:
-            _persist_encrypted()
-        return response
+    # Unit tests may replace the database dependency and inject their own auth fixture.
+    if get_db in app.dependency_overrides:
+        return await call_next(request)
+    authorization = request.headers.get("Authorization", "")
+    if not authorization.startswith("Bearer "):
+        return Response(content='{"detail":"Authentication required. Please sign in."}', status_code=401, media_type="application/json")
+    token = authorization[7:].strip()
+    try:
+        if SUPABASE_JWT_SECRET:
+            claims = jwt.decode(token, SUPABASE_JWT_SECRET, algorithms=["HS256"], audience="authenticated",
+                               issuer=f"{SUPABASE_URL}/auth/v1")
+        else:
+            signing_key = _jwks_client.get_signing_key_from_jwt(token).key
+            claims = jwt.decode(token, signing_key, algorithms=["ES256", "RS256"], audience="authenticated",
+                                issuer=f"{SUPABASE_URL}/auth/v1")
+        if claims.get("sub") != ALLOWED_USER_ID:
+            raise HTTPException(status_code=403, detail="This account is not authorized to access My Finance.")
+    except HTTPException as exc:
+        return Response(content=__import__("json").dumps({"detail": exc.detail}), status_code=exc.status_code, media_type="application/json")
+    except Exception:
+        return Response(content='{"detail":"Your session is invalid or expired. Please sign in again."}', status_code=401, media_type="application/json")
+    return await call_next(request)
 
 def get_db():
     db = SessionLocal()
@@ -496,8 +345,8 @@ def validate_transaction(db: Session, data: TransactionIn):
 
 @app.get("/api/health")
 def health(db: Session = Depends(get_db)):
-    # Include a real database round-trip; a live HTTP server alone is not enough
-    # to establish that the in-memory database connection is usable.
+    # Include a real PostgreSQL round-trip; a live HTTP server alone is not enough
+    # to establish that the cloud database connection is usable.
     db.execute(text("SELECT 1"))
     return {"status": "ok", "database": "ready"}
 
@@ -1020,120 +869,9 @@ def export_csv(db: Session = Depends(get_db)):
     return Response(output.getvalue(), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": "attachment; filename=transactions.csv"})
 
-def _make_backup_bundle() -> bytes:
-    if not _is_unlocked or not _crypto_key or not AUTH_PATH.exists():
-        raise HTTPException(423, "Unlock the app before creating a backup.")
-    config = json.loads(AUTH_PATH.read_text(encoding="utf-8"))
-    bundle = {
-        "format": 1,
-        "kdf": "PBKDF2-HMAC-SHA256-600000",
-        "salt": config["salt"],
-        "encrypted_database": base64.b64encode(DB_PATH.read_bytes()[len(DB_MAGIC):]).decode("ascii"),
-    }
-    return BACKUP_MAGIC + json.dumps(bundle, separators=(",", ":")).encode("utf-8")
-
-@app.post("/api/backup")
-def backup_database():
-    """Create a password-portable encrypted backup in the app's backup folder."""
-    backup_dir = DATA_DIR / "backups"; backup_dir.mkdir(exist_ok=True)
-    dest = backup_dir / f"my-finance-{datetime.now().strftime('%Y%m%d-%H%M%S')}.mfbak"
-    dest.write_bytes(_make_backup_bundle())
-    return {"path": str(dest), "message": "Encrypted backup created."}
-
-@app.post("/api/backup-dialog")
-def backup_database_dialog():
-    """Open a native Save As dialog on the local computer running the app."""
-    try:
-        import tkinter as tk
-        from tkinter import filedialog
-        root = tk.Tk(); root.withdraw(); root.attributes("-topmost", True)
-        try:
-            selected = filedialog.asksaveasfilename(
-                title="Backup My Finance Database", defaultextension=".mfbak",
-                initialfile=f"my-finance-{datetime.now().strftime('%Y%m%d-%H%M%S')}.mfbak",
-                filetypes=[("My Finance Encrypted Backup", "*.mfbak"), ("All Files", "*.*")])
-        finally:
-            root.destroy()
-    except Exception as exc:
-        raise HTTPException(500, f"Could not open the file save dialog: {exc}")
-    if not selected:
-        return {"cancelled": True, "message": "Backup cancelled."}
-    Path(selected).write_bytes(_make_backup_bundle())
-    return {"cancelled": False, "path": selected, "message": "Encrypted backup saved."}
-
-@app.post("/api/import-db")
-def import_database(data: ImportDatabaseIn):
-    """Import a backup and always encrypt it with the currently configured app key."""
-    global _is_unlocked, _crypto_key
-    if not _is_unlocked or not _crypto_key or not AUTH_PATH.exists():
-        raise HTTPException(423, "Unlock My Finance before importing a database.")
-    try:
-        raw = base64.b64decode(data.data_base64, validate=True)
-    except Exception:
-        raise HTTPException(400, "The selected file is not a valid My Finance backup.")
-    if not raw.startswith(BACKUP_MAGIC):
-        raise HTTPException(400, "Unsupported backup format. Select a .mfbak file created by Backup DB.")
-    try:
-        bundle = json.loads(raw[len(BACKUP_MAGIC):].decode("utf-8"))
-        if bundle.get("format") != 1 or bundle.get("kdf") != "PBKDF2-HMAC-SHA256-600000": raise ValueError
-        backup_salt = base64.b64decode(bundle["salt"], validate=True)
-        token = base64.b64decode(bundle["encrypted_database"], validate=True)
-    except Exception:
-        raise HTTPException(400, "The selected file is damaged or is not a supported encrypted backup.")
-
-    plain = None
-    # Backups made with this installation share its salt. Try the active key first so
-    # matching-password backups can be imported without asking the user to re-enter it.
-    try:
-        current_config = json.loads(AUTH_PATH.read_text(encoding="utf-8"))
-        current_salt = base64.b64decode(current_config["salt"], validate=True)
-    except Exception:
-        raise HTTPException(500, "Current password metadata is damaged. Restore a valid security backup before importing.")
-
-    if data.password is None:
-        if backup_salt == current_salt:
-            try:
-                plain = Fernet(_crypto_key).decrypt(token)
-            except InvalidToken:
-                pass
-        if plain is None:
-            # This is a normal control-flow response: the UI opens its password dialog.
-            raise HTTPException(428, "BACKUP_PASSWORD_REQUIRED")
-    else:
-        imported_key = _derive_key(data.password, backup_salt)
-        try:
-            plain = Fernet(imported_key).decrypt(token)
-        except InvalidToken:
-            raise HTTPException(401, "That password could not decrypt this backup. Check the password and try again.")
-
-    # Validate decrypted bytes before touching the current database or its password.
-    try:
-        check = sqlite3.connect(":memory:")
-        check.deserialize(plain)
-        integrity = check.execute("PRAGMA integrity_check").fetchone()[0]
-        tables = {r[0] for r in check.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        check.close()
-        if integrity != "ok" or not {"accounts", "transactions", "categories"}.issubset(tables): raise ValueError
-    except Exception:
-        raise HTTPException(400, "The decrypted file is not a valid My Finance database.")
-
-    # Keep AUTH_PATH and _crypto_key unchanged. Re-encrypt imported contents using the
-    # currently configured password, even when a different backup password was supplied.
-    encrypted = DB_MAGIC + Fernet(_crypto_key).encrypt(plain)
-    db_tmp = DB_PATH.with_suffix(".import.tmp")
-    try:
-        db_tmp.write_bytes(encrypted)
-        db_tmp.replace(DB_PATH)
-        _replace_database(plain)
-        _is_unlocked = True
-    finally:
-        if db_tmp.exists():
-            try: db_tmp.unlink()
-            except OSError: pass
-    return {"imported": True, "message": "Database imported and re-encrypted with your current My Finance password."}
-
 @app.get("/api/settings/storage")
-def storage_info(): return {"database_path": str(DB_PATH), "backup_directory": str(DATA_DIR / "backups"), "local_only": True}
+def storage_info():
+    return {"database": "Supabase PostgreSQL", "local_only": False, "persistence": "server_database"}
 
 @app.post("/api/dev/seed")
 def seed_demo(db: Session = Depends(get_db)):
@@ -1144,7 +882,7 @@ def seed_demo(db: Session = Depends(get_db)):
     usd=Account(name="USD Wallet",currency="USD",account_type="wallet",opening_balance_minor=25000)
     food=Category(name="Groceries",kind="expense"); salary=Category(name="Salary",kind="income"); tag=Tag(name="essential")
     db.add_all([cash,bank,usd,food,salary,tag]); db.flush()
-    db.add_all([Transaction(kind="expense",amount_minor=850000,currency="LKR",occurred_on=date.today(),description="Weekly groceries",merchant="Supermarket",account_id=cash.id,category_id=food.id,tags=[tag]),Transaction(kind="income",amount_minor=25000000,currency="LKR",occurred_on=date.today(),description="Monthly salary",merchant="Employer",account_id=bank.id,category_id=salary.id)])
+    db.add_all([Transaction(kind="expense",amount_minor=850000,currency="LKR",occurred_on=date.today(),description="Weekly groceries",account_id=cash.id,category_id=food.id,tags=[tag]),Transaction(kind="income",amount_minor=25000000,currency="LKR",occurred_on=date.today(),description="Monthly salary",account_id=bank.id,category_id=salary.id)])
     db.commit(); return {"message": "Demo data inserted."}
 
 
