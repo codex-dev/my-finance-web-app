@@ -17,7 +17,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy import (Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, update,
                         create_engine, func, or_, select, text)
-from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
+from sqlalchemy.orm import (DeclarativeBase, Mapped, Session, joinedload, mapped_column,
+                             relationship, selectinload, sessionmaker, aliased)
 
 # Load backend/.env for local development. Render supplies these values as environment variables.
 load_dotenv(Path(__file__).resolve().parent / ".env")
@@ -164,6 +165,11 @@ class ExchangeRate(Base):
 # The Supabase tables are provisioned explicitly in the project; the app does not
 # create or mutate the production schema at startup.
 app = FastAPI(title="My Finance API", version="2.0.0")
+allowed_origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173").split(",") if x.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_credentials=False,
+                   allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+                   allow_headers=["Authorization", "Content-Type"])
+
 @app.middleware("http")
 async def verify_supabase_session(request: Request, call_next):
     path = request.url.path
@@ -191,14 +197,6 @@ async def verify_supabase_session(request: Request, call_next):
     except Exception:
         return Response(content='{"detail":"Your session is invalid or expired. Please sign in again."}', status_code=401, media_type="application/json")
     return await call_next(request)
-
-# Register CORS after the authentication middleware so CORS wraps it. This ensures
-# CORS headers are included even when authentication returns a 401/403 response,
-# and browser OPTIONS preflight requests reach the CORS middleware first.
-allowed_origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173").split(",") if x.strip()]
-app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_credentials=False,
-                   allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-                   allow_headers=["Authorization", "Content-Type"])
 
 def get_db():
     db = SessionLocal()
@@ -388,7 +386,48 @@ def delete_payment_type(item_id: int, db: Session = Depends(get_db)):
     db.delete(item); db.commit(); return Response(status_code=204)
 
 @app.get("/api/accounts")
-def accounts(db: Session = Depends(get_db)): return [account_out(a, db) for a in db.scalars(select(Account).order_by(Account.sort_order, Account.name)).all()]
+def accounts(db: Session = Depends(get_db)):
+    """Return account balances using grouped aggregates instead of four queries per account."""
+    items = db.scalars(select(Account).order_by(Account.sort_order, Account.name)).all()
+    if not items:
+        return []
+
+    account_ids = [item.id for item in items]
+    transaction_totals = db.execute(
+        select(Transaction.account_id, Transaction.kind, func.coalesce(func.sum(Transaction.amount_minor), 0))
+        .where(Transaction.account_id.in_(account_ids))
+        .group_by(Transaction.account_id, Transaction.kind)
+    ).all()
+    outgoing_totals = dict(db.execute(
+        select(Transfer.source_account_id, func.coalesce(func.sum(Transfer.source_amount_minor), 0))
+        .where(Transfer.source_account_id.in_(account_ids))
+        .group_by(Transfer.source_account_id)
+    ).all())
+    incoming_totals = dict(db.execute(
+        select(Transfer.destination_account_id, func.coalesce(func.sum(Transfer.destination_amount_minor), 0))
+        .where(Transfer.destination_account_id.in_(account_ids))
+        .group_by(Transfer.destination_account_id)
+    ).all())
+
+    totals = {}
+    for account_id, kind, amount in transaction_totals:
+        totals.setdefault(account_id, {})[kind] = int(amount or 0)
+
+    result = []
+    for account in items:
+        account_totals = totals.get(account.id, {})
+        balance = (account.opening_balance_minor
+                   + account_totals.get("income", 0)
+                   - account_totals.get("expense", 0)
+                   - int(outgoing_totals.get(account.id, 0) or 0)
+                   + int(incoming_totals.get(account.id, 0) or 0))
+        result.append({
+            "id": account.id, "name": account.name, "currency": account.currency,
+            "account_type": account.account_type, "sort_order": account.sort_order,
+            "opening_balance": from_minor(account.opening_balance_minor, account.currency),
+            "balance": from_minor(balance, account.currency),
+        })
+    return result
 
 def account_opening_minor(data: AccountIn) -> int:
     if not data.currency.isalpha(): raise HTTPException(422, "Currency must be an ISO-style 3-letter code")
@@ -445,8 +484,47 @@ def category_out(c: Category, db: Session):
 
 @app.get("/api/categories")
 def categories(db: Session = Depends(get_db)):
+    """Build category labels and counts in a fixed number of database round-trips."""
     items = db.scalars(select(Category).order_by(Category.name)).all()
-    return [category_out(c, db) for c in items]
+    if not items:
+        return []
+
+    by_id = {item.id: item for item in items}
+    children_by_parent: dict[int, list[int]] = {}
+    for item in items:
+        if item.parent_id is not None:
+            children_by_parent.setdefault(item.parent_id, []).append(item.id)
+
+    category_ids = list(by_id)
+    transaction_counts = dict(db.execute(
+        select(Transaction.category_id, func.count())
+        .where(Transaction.category_id.in_(category_ids))
+        .group_by(Transaction.category_id)
+    ).all())
+    pending_counts = dict(db.execute(
+        select(PendingPayment.category_id, func.count())
+        .where(PendingPayment.category_id.in_(category_ids))
+        .group_by(PendingPayment.category_id)
+    ).all())
+
+    result = []
+    for item in items:
+        parent = by_id.get(item.parent_id)
+        count_ids = [item.id]
+        if item.parent_id is None:
+            count_ids.extend(children_by_parent.get(item.id, []))
+        record_count = sum(
+            int(transaction_counts.get(category_id, 0) or 0)
+            + int(pending_counts.get(category_id, 0) or 0)
+            for category_id in count_ids
+        )
+        result.append({
+            "id": item.id, "name": item.name, "kind": item.kind,
+            "parent_id": item.parent_id, "font_color": item.font_color,
+            "full_name": f"{parent.name} > {item.name}" if parent else item.name,
+            "record_count": record_count,
+        })
+    return result
 
 @app.post("/api/categories", status_code=201)
 def create_category(data: CategoryIn, db: Session = Depends(get_db)):
@@ -490,15 +568,39 @@ def delete_category(category_id: int, db: Session = Depends(get_db)):
 
 @app.get("/api/tags")
 def tags(db: Session = Depends(get_db)):
-    result = []
-    transfers = db.scalars(select(Transfer)).all()
-    pending_rows = db.scalars(select(PendingPayment)).all()
-    for t in db.scalars(select(Tag).order_by(Tag.name)).all():
-        transaction_count = db.scalar(select(func.count()).select_from(TransactionTag).where(TransactionTag.tag_id == t.id)) or 0
-        transfer_count = sum(1 for transfer in transfers if any(name.casefold() == t.name.casefold() for name in (transfer.tags_text or "").split("\n")))
-        pending_count = sum(1 for pending in pending_rows if any(name.casefold() == t.name.casefold() for name in (pending.tags_text or "").split("\n")))
-        result.append({"id": t.id, "name": t.name, "bg_color": t.bg_color, "record_count": transaction_count + transfer_count + pending_count})
-    return result
+    """Count tag usage with grouped SQL and lightweight text-column reads."""
+    items = db.scalars(select(Tag).order_by(Tag.name)).all()
+    if not items:
+        return []
+
+    tag_ids = [item.id for item in items]
+    transaction_counts = dict(db.execute(
+        select(TransactionTag.tag_id, func.count())
+        .where(TransactionTag.tag_id.in_(tag_ids))
+        .group_by(TransactionTag.tag_id)
+    ).all())
+    names_by_key = {item.name.casefold(): item.id for item in items}
+    transfer_counts = {item.id: 0 for item in items}
+    pending_counts = {item.id: 0 for item in items}
+
+    for (tags_text,) in db.execute(select(Transfer.tags_text)).all():
+        used = {name.strip().casefold() for name in (tags_text or "").split("\n") if name.strip()}
+        for name in used:
+            tag_id = names_by_key.get(name)
+            if tag_id is not None:
+                transfer_counts[tag_id] += 1
+    for (tags_text,) in db.execute(select(PendingPayment.tags_text)).all():
+        used = {name.strip().casefold() for name in (tags_text or "").split("\n") if name.strip()}
+        for name in used:
+            tag_id = names_by_key.get(name)
+            if tag_id is not None:
+                pending_counts[tag_id] += 1
+
+    return [{
+        "id": item.id, "name": item.name, "bg_color": item.bg_color,
+        "record_count": int(transaction_counts.get(item.id, 0) or 0)
+                        + transfer_counts[item.id] + pending_counts[item.id],
+    } for item in items]
 
 @app.post("/api/tags", status_code=201)
 def create_tag(data: TagIn, db: Session = Depends(get_db)):
@@ -539,48 +641,147 @@ def delete_tag(tag_id: int, db: Session = Depends(get_db)):
     db.delete(item); db.commit(); return Response(status_code=204)
 
 @app.get("/api/transactions")
-def list_transactions(q: str = "", kind: str | None = None, account_id: int | None = None, category_id: int | None = None, tag: str | None = None, currency: str | None = None, date_from: date | None = None, date_to: date | None = None, min_amount: str | None = None, max_amount: str | None = None, limit: int = Query(500, ge=1, le=2000), offset: int = Query(0, ge=0), db: Session = Depends(get_db)):
-    stmt = select(Transaction).join(Account).outerjoin(Category).distinct()
+def list_transactions(
+    q: str = "", kind: str | None = None, account_id: int | None = None,
+    category_id: int | None = None, tag: str | None = None, currency: str | None = None,
+    date_from: date | None = None, date_to: date | None = None,
+    min_amount: str | None = None, max_amount: str | None = None,
+    limit: int = Query(500, ge=1, le=2000), offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+):
+    """Fetch only the rows that can appear on the requested mixed transaction/transfer page."""
+    needed = offset + limit
+    transaction_stmt = (
+        select(Transaction)
+        .options(
+            joinedload(Transaction.account),
+            joinedload(Transaction.category).joinedload(Category.parent),
+            selectinload(Transaction.tags),
+        )
+    )
     if q.strip():
         like = f"%{q.strip()}%"
-        stmt = stmt.where(or_(Transaction.description.ilike(like), Account.name.ilike(like), Category.name.ilike(like), Transaction.tags.any(Tag.name.ilike(like))))
-    if kind in ("income", "expense"): stmt = stmt.where(Transaction.kind == kind)
-    if account_id: stmt = stmt.where(Transaction.account_id == account_id)
-    if category_id: stmt = stmt.where(Transaction.category_id == category_id)
-    if currency: stmt = stmt.where(Transaction.currency == currency.upper())
-    if date_from: stmt = stmt.where(Transaction.occurred_on >= date_from)
-    if date_to: stmt = stmt.where(Transaction.occurred_on <= date_to)
-    if tag: stmt = stmt.where(Transaction.tags.any(Tag.name.ilike(tag)))
+        transaction_stmt = transaction_stmt.where(or_(
+            Transaction.description.ilike(like),
+            Transaction.account.has(Account.name.ilike(like)),
+            Transaction.category.has(Category.name.ilike(like)),
+            Transaction.tags.any(Tag.name.ilike(like)),
+        ))
+    if kind in ("income", "expense"):
+        transaction_stmt = transaction_stmt.where(Transaction.kind == kind)
+    if account_id:
+        transaction_stmt = transaction_stmt.where(Transaction.account_id == account_id)
+    if category_id:
+        transaction_stmt = transaction_stmt.where(Transaction.category_id == category_id)
+    if currency:
+        transaction_stmt = transaction_stmt.where(Transaction.currency == currency.upper())
+    if date_from:
+        transaction_stmt = transaction_stmt.where(Transaction.occurred_on >= date_from)
+    if date_to:
+        transaction_stmt = transaction_stmt.where(Transaction.occurred_on <= date_to)
+    if tag:
+        transaction_stmt = transaction_stmt.where(Transaction.tags.any(Tag.name.ilike(tag)))
     if min_amount or max_amount:
         if not currency:
             raise HTTPException(422, "Provide currency when filtering by amount")
         if min_amount:
-            try: stmt = stmt.where(Transaction.amount_minor >= to_minor(min_amount, currency))
-            except ValueError as exc: raise HTTPException(422, str(exc)) from exc
+            try:
+                transaction_stmt = transaction_stmt.where(Transaction.amount_minor >= to_minor(min_amount, currency))
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from exc
         if max_amount:
-            try: stmt = stmt.where(Transaction.amount_minor <= to_minor(max_amount, currency))
-            except ValueError as exc: raise HTTPException(422, str(exc)) from exc
-    rows = db.scalars(stmt.order_by(Transaction.occurred_on.desc(), Transaction.occurred_time.desc(), Transaction.id.desc())).all()
-    result = [transaction_out(t) for t in rows]
-    # Only suppress duplication while the source pending record still exists.
-    # If the user deletes that pending record, its transaction becomes a normal
-    # transaction for duplication purposes, while source_pending_id remains as audit provenance.
-    pending_linked_ids = {tx_id for tx_id in db.scalars(select(PendingPayment.completed_transaction_id).where(PendingPayment.completed_transaction_id.is_not(None))).all() if tx_id is not None}
-    for row in result:
-        row["is_pending_origin"] = row["id"] in pending_linked_ids
-    transfers = db.scalars(select(Transfer).order_by(Transfer.occurred_on.desc(), Transfer.occurred_time.desc(), Transfer.id.desc())).all()
-    for tr in transfers:
-        src, dst = db.get(Account, tr.source_account_id), db.get(Account, tr.destination_account_id)
-        tag_names = [x for x in (tr.tags_text or '').split('\n') if x]
-        tag_rows = db.scalars(select(Tag).where(Tag.name.in_(tag_names))).all() if tag_names else []
-        if q.strip() and not any(q.lower() in value.lower() for value in [tr.description, src.name if src else '', dst.name if dst else '', *tag_names]):
-            continue
-        if account_id and account_id not in (tr.source_account_id, tr.destination_account_id): continue
-        if date_from and tr.occurred_on < date_from: continue
-        if date_to and tr.occurred_on > date_to: continue
-        result.append({"id": tr.id, "record_type":"transfer", "kind":"transfer", "amount":from_minor(tr.source_amount_minor,tr.source_currency), "currency":tr.source_currency, "occurred_on":tr.occurred_on.isoformat(), "occurred_time":tr.occurred_time, "description":tr.description, "account_id":tr.source_account_id, "account_name":src.name if src else '', "category_id":None, "category_name":"Transfer", "category_font_color":"#64748b", "tags":tag_names, "tag_colors":{x.name:x.bg_color for x in tag_rows}, "source_account_id":tr.source_account_id,"destination_account_id":tr.destination_account_id,"source_amount":from_minor(tr.source_amount_minor,tr.source_currency),"destination_amount":from_minor(tr.destination_amount_minor,tr.destination_currency),"source_currency":tr.source_currency,"destination_currency":tr.destination_currency,"destination_account_name":dst.name if dst else ''})
-    result.sort(key=lambda x:(x['occurred_on'],x.get('occurred_time','12:00'),x['id']), reverse=True)
-    return result[offset:offset+limit]
+            try:
+                transaction_stmt = transaction_stmt.where(Transaction.amount_minor <= to_minor(max_amount, currency))
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from exc
+
+    transaction_rows = db.scalars(
+        transaction_stmt.order_by(
+            Transaction.occurred_on.desc(), Transaction.occurred_time.desc(), Transaction.id.desc()
+        ).limit(needed)
+    ).unique().all()
+
+    source_account = aliased(Account)
+    destination_account = aliased(Account)
+    transfer_stmt = (
+        select(Transfer, source_account.name, destination_account.name)
+        .join(source_account, Transfer.source_account_id == source_account.id)
+        .join(destination_account, Transfer.destination_account_id == destination_account.id)
+    )
+    if q.strip():
+        like = f"%{q.strip()}%"
+        transfer_stmt = transfer_stmt.where(or_(
+            Transfer.description.ilike(like), source_account.name.ilike(like),
+            destination_account.name.ilike(like), Transfer.tags_text.ilike(like),
+        ))
+    if account_id:
+        transfer_stmt = transfer_stmt.where(or_(
+            Transfer.source_account_id == account_id,
+            Transfer.destination_account_id == account_id,
+        ))
+    if date_from:
+        transfer_stmt = transfer_stmt.where(Transfer.occurred_on >= date_from)
+    if date_to:
+        transfer_stmt = transfer_stmt.where(Transfer.occurred_on <= date_to)
+    transfer_rows = db.execute(
+        transfer_stmt.order_by(
+            Transfer.occurred_on.desc(), Transfer.occurred_time.desc(), Transfer.id.desc()
+        ).limit(needed)
+    ).all()
+
+    # A top-K slice from each already ordered stream is sufficient to construct
+    # the top-K slice of their merged stream, without loading the full history.
+    transaction_ids = [item.id for item in transaction_rows]
+    pending_linked_ids = set()
+    if transaction_ids:
+        pending_linked_ids = set(db.scalars(
+            select(PendingPayment.completed_transaction_id)
+            .where(PendingPayment.completed_transaction_id.in_(transaction_ids))
+        ).all())
+
+    result = []
+    for item in transaction_rows:
+        row = transaction_out(item)
+        row["is_pending_origin"] = item.id in pending_linked_ids
+        result.append(row)
+
+    transfer_tag_names = {
+        name.strip()
+        for transfer, _, _ in transfer_rows
+        for name in (transfer.tags_text or "").split("\n")
+        if name.strip()
+    }
+    tag_colors = {}
+    if transfer_tag_names:
+        tag_colors = {
+            item.name.casefold(): item.bg_color
+            for item in db.scalars(select(Tag).where(func.lower(Tag.name).in_([name.casefold() for name in transfer_tag_names]))).all()
+        }
+
+    for transfer, source_name, destination_name in transfer_rows:
+        tag_names = [name for name in (transfer.tags_text or "").split("\n") if name]
+        result.append({
+            "id": transfer.id, "record_type": "transfer", "kind": "transfer",
+            "amount": from_minor(transfer.source_amount_minor, transfer.source_currency),
+            "currency": transfer.source_currency, "occurred_on": transfer.occurred_on.isoformat(),
+            "occurred_time": transfer.occurred_time, "description": transfer.description,
+            "account_id": transfer.source_account_id, "account_name": source_name,
+            "category_id": None, "category_name": "Transfer", "category_font_color": "#64748b",
+            "tags": tag_names,
+            "tag_colors": {name: tag_colors[name.casefold()] for name in tag_names if name.casefold() in tag_colors},
+            "source_account_id": transfer.source_account_id,
+            "destination_account_id": transfer.destination_account_id,
+            "source_amount": from_minor(transfer.source_amount_minor, transfer.source_currency),
+            "destination_amount": from_minor(transfer.destination_amount_minor, transfer.destination_currency),
+            "source_currency": transfer.source_currency,
+            "destination_currency": transfer.destination_currency,
+            "destination_account_name": destination_name,
+        })
+
+    result.sort(key=lambda row: (
+        row["occurred_on"], row.get("occurred_time", "12:00"), row["id"]
+    ), reverse=True)
+    return result[offset:offset + limit]
 
 def pending_out(item: PendingPayment, db: Session | None = None):
     cat = item.category
@@ -630,7 +831,18 @@ def pending_tags(data: PendingPaymentIn) -> str:
 
 @app.get("/api/pending-payments")
 def list_pending_payments(db: Session = Depends(get_db)):
-    return [pending_out(x, db) for x in db.scalars(select(PendingPayment).order_by(PendingPayment.due_on, PendingPayment.due_time, PendingPayment.id)).all()]
+    rows = db.execute(
+        select(PendingPayment, Account.name)
+        .outerjoin(Account, PendingPayment.account_id == Account.id)
+        .options(joinedload(PendingPayment.category).joinedload(Category.parent))
+        .order_by(PendingPayment.due_on, PendingPayment.due_time, PendingPayment.id)
+    ).all()
+    result = []
+    for item, account_name in rows:
+        row = pending_out(item)
+        row["account_name"] = account_name
+        result.append(row)
+    return result
 
 @app.post("/api/pending-payments", status_code=201)
 def create_pending_payment(data: PendingPaymentIn, db: Session = Depends(get_db)):
@@ -804,33 +1016,112 @@ def list_rates(db: Session = Depends(get_db)):
 
 @app.get("/api/reports/chart-transactions")
 def report_chart_transactions(db: Session = Depends(get_db)):
-    """Return all transaction and transfer events for complete chart histories."""
-    result = [transaction_out(t) for t in db.scalars(select(Transaction).order_by(Transaction.occurred_on, Transaction.occurred_time, Transaction.id)).all()]
-    for tr in db.scalars(select(Transfer).order_by(Transfer.occurred_on, Transfer.occurred_time, Transfer.id)).all():
-        src, dst = db.get(Account, tr.source_account_id), db.get(Account, tr.destination_account_id)
-        result.append({"id": tr.id, "record_type": "transfer", "kind": "transfer", "amount": from_minor(tr.source_amount_minor, tr.source_currency), "currency": tr.source_currency, "occurred_on": tr.occurred_on.isoformat(), "occurred_time": tr.occurred_time, "description": tr.description, "account_id": tr.source_account_id, "account_name": src.name if src else "", "category_id": None, "category_name": "Transfer", "category_font_color": "#64748b", "tags": [], "tag_colors": {}, "source_account_id": tr.source_account_id, "destination_account_id": tr.destination_account_id, "source_amount": from_minor(tr.source_amount_minor, tr.source_currency), "destination_amount": from_minor(tr.destination_amount_minor, tr.destination_currency), "source_currency": tr.source_currency, "destination_currency": tr.destination_currency, "destination_account_name": dst.name if dst else ""})
-    result.sort(key=lambda x: (x["occurred_on"], x.get("occurred_time", "12:00"), x["id"]))
+    """Return complete chart history with eager-loaded relations and batched transfer metadata."""
+    transaction_rows = db.scalars(
+        select(Transaction)
+        .options(
+            joinedload(Transaction.account),
+            joinedload(Transaction.category).joinedload(Category.parent),
+            selectinload(Transaction.tags),
+        )
+        .order_by(Transaction.occurred_on, Transaction.occurred_time, Transaction.id)
+    ).unique().all()
+    result = [transaction_out(item) for item in transaction_rows]
+
+    source_account = aliased(Account)
+    destination_account = aliased(Account)
+    transfer_rows = db.execute(
+        select(Transfer, source_account.name, destination_account.name)
+        .join(source_account, Transfer.source_account_id == source_account.id)
+        .join(destination_account, Transfer.destination_account_id == destination_account.id)
+        .order_by(Transfer.occurred_on, Transfer.occurred_time, Transfer.id)
+    ).all()
+    tag_names = {
+        name.strip()
+        for transfer, _, _ in transfer_rows
+        for name in (transfer.tags_text or "").split("\n")
+        if name.strip()
+    }
+    tag_colors = {}
+    if tag_names:
+        tag_colors = {
+            item.name.casefold(): item.bg_color
+            for item in db.scalars(select(Tag).where(func.lower(Tag.name).in_([name.casefold() for name in tag_names]))).all()
+        }
+
+    for transfer, source_name, destination_name in transfer_rows:
+        names = [name for name in (transfer.tags_text or "").split("\n") if name]
+        result.append({
+            "id": transfer.id, "record_type": "transfer", "kind": "transfer",
+            "amount": from_minor(transfer.source_amount_minor, transfer.source_currency),
+            "currency": transfer.source_currency, "occurred_on": transfer.occurred_on.isoformat(),
+            "occurred_time": transfer.occurred_time, "description": transfer.description,
+            "account_id": transfer.source_account_id, "account_name": source_name,
+            "category_id": None, "category_name": "Transfer", "category_font_color": "#64748b",
+            "tags": names, "tag_colors": {name: tag_colors[name.casefold()] for name in names if name.casefold() in tag_colors},
+            "source_account_id": transfer.source_account_id,
+            "destination_account_id": transfer.destination_account_id,
+            "source_amount": from_minor(transfer.source_amount_minor, transfer.source_currency),
+            "destination_amount": from_minor(transfer.destination_amount_minor, transfer.destination_currency),
+            "source_currency": transfer.source_currency,
+            "destination_currency": transfer.destination_currency,
+            "destination_account_name": destination_name,
+        })
+    result.sort(key=lambda row: (row["occurred_on"], row.get("occurred_time", "12:00"), row["id"]))
     return result
 
 @app.get("/api/reports/summary")
 def report_summary(date_from: date | None = None, date_to: date | None = None, db: Session = Depends(get_db)):
-    stmt = select(Transaction)
-    if date_from: stmt = stmt.where(Transaction.occurred_on >= date_from)
-    if date_to: stmt = stmt.where(Transaction.occurred_on <= date_to)
-    rows = db.scalars(stmt).all(); totals = {}
-    for t in rows:
-        bucket = totals.setdefault(t.currency, {"currency": t.currency, "income": 0, "expense": 0, "net": 0})
-        bucket[t.kind] += t.amount_minor
-    result = []
-    for item in totals.values():
-        c = item["currency"]; item["income"] = from_minor(item["income"], c); item["expense"] = from_minor(item["expense"], c); item["net"] = from_minor(int(Decimal(item["income"])*(10**scale(c)))-int(Decimal(item["expense"])*(10**scale(c))), c); result.append(item)
-    by_category = {}
-    for t in rows:
-        if t.kind != "expense": continue
-        category_label = (f"{t.category.parent.name} > {t.category.name}" if t.category.parent_id and t.category.parent else t.category.name) if t.category else "Uncategorized"
-        key = (category_label, t.currency)
-        by_category[key] = by_category.get(key, 0) + t.amount_minor
-    return {"by_currency": sorted(result, key=lambda x:x["currency"]), "expenses_by_category": [{"category": k[0], "currency": k[1], "amount": from_minor(v,k[1])} for k,v in sorted(by_category.items())], "note": "Amounts are grouped by currency and are not added across currencies."}
+    filters = []
+    if date_from:
+        filters.append(Transaction.occurred_on >= date_from)
+    if date_to:
+        filters.append(Transaction.occurred_on <= date_to)
+
+    totals_rows = db.execute(
+        select(Transaction.currency, Transaction.kind, func.coalesce(func.sum(Transaction.amount_minor), 0))
+        .where(*filters)
+        .group_by(Transaction.currency, Transaction.kind)
+    ).all()
+    totals = {}
+    for currency, kind, amount in totals_rows:
+        totals.setdefault(currency, {"currency": currency, "income_minor": 0, "expense_minor": 0})
+        totals[currency][f"{kind}_minor"] = int(amount or 0)
+
+    by_currency = []
+    for currency, item in totals.items():
+        income_minor = item["income_minor"]
+        expense_minor = item["expense_minor"]
+        by_currency.append({
+            "currency": currency,
+            "income": from_minor(income_minor, currency),
+            "expense": from_minor(expense_minor, currency),
+            "net": from_minor(income_minor - expense_minor, currency),
+        })
+
+    parent = aliased(Category)
+    category_rows = db.execute(
+        select(Category.id, Category.name, parent.name, Transaction.currency,
+               func.coalesce(func.sum(Transaction.amount_minor), 0))
+        .select_from(Transaction)
+        .outerjoin(Category, Transaction.category_id == Category.id)
+        .outerjoin(parent, Category.parent_id == parent.id)
+        .where(Transaction.kind == "expense", *filters)
+        .group_by(Category.id, Category.name, parent.name, Transaction.currency)
+    ).all()
+    expenses_by_category = []
+    for category_id, category_name, parent_name, currency, amount in category_rows:
+        label = (f"{parent_name} > {category_name}" if parent_name else category_name) if category_id else "Uncategorized"
+        expenses_by_category.append({
+            "category": label, "currency": currency,
+            "amount": from_minor(int(amount or 0), currency),
+        })
+    expenses_by_category.sort(key=lambda item: (item["category"], item["currency"]))
+    return {
+        "by_currency": sorted(by_currency, key=lambda item: item["currency"]),
+        "expenses_by_category": expenses_by_category,
+        "note": "Amounts are grouped by currency and are not added across currencies.",
+    }
 
 @app.get("/api/export/transactions.csv")
 def export_csv(db: Session = Depends(get_db)):

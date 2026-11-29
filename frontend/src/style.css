@@ -269,3 +269,9 @@ tbody tr.duplicate-highlight, tbody tr.duplicate-highlight:hover { animation: du
  .account-list-balance { margin-left: 35px; min-width: 0; text-align: left; }
  .account-list-actions { margin-left: auto; }
 }
+
+/* Locked category selections can only be changed through the explicit clear control. */
+.strict-category-picker{position:relative}
+.strict-category-picker input{padding-right:38px;cursor:default}
+.category-clear{position:absolute;right:7px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;padding:0;border:0;border-radius:6px;background:transparent;color:#7b8494;cursor:pointer}
+.category-clear:hover{background:#eef1f6;color:#263244}
