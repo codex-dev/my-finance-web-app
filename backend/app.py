@@ -34,7 +34,7 @@ if not SUPABASE_URL or not ALLOWED_USER_ID:
     raise RuntimeError("SUPABASE_URL and ALLOWED_USER_ID must be configured.")
 
 # PostgreSQL is the only application database. No in-memory or local-file database fallback.
-engine = create_engine(DATABASE_URL, pool_pre_ping=True, connect_args={"sslmode": "require"})
+engine = create_engine(DATABASE_URL, pool_pre_ping=True,pool_size=5,max_overflow=2,pool_timeout=10,pool_recycle=1800, connect_args={"sslmode": "require"})
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 _jwks_client = PyJWKClient(f"{SUPABASE_URL}/auth/v1/.well-known/jwks.json", cache_keys=True)
 
@@ -111,7 +111,7 @@ class Transaction(Base):
     source_pending_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    tags: Mapped[list[Tag]] = relationship(secondary="transaction_tags", order_by="TransactionTag.position")
+    tags: Mapped[list[Tag]] = relationship(secondary="transaction_tags", order_by="TransactionTag.position", passive_deletes=True)
     account: Mapped[Account] = relationship()
     category: Mapped[Category | None] = relationship()
 
@@ -149,7 +149,7 @@ class PendingPayment(Base):
     description: Mapped[str] = mapped_column(String(250), default="")
     category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id", ondelete="SET NULL"), nullable=True)
     tags_text: Mapped[str] = mapped_column(Text, default="")
-    completed_transaction_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    completed_transaction_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     category: Mapped[Category | None] = relationship()
 
