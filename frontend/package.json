@@ -14,7 +14,8 @@
     "typescript": "latest",
     "react": "latest",
     "react-dom": "latest",
-    "recharts": "^2.15.0",
+    "recharts": "^3.11.2",
+    "react-is": "^19.2.0",
     "lucide-react": "^0.468.0",
     "@supabase/supabase-js": "^2.57.0"
   },

@@ -124,7 +124,108 @@ function Metric({label,value,sub,icon}:{label:string;value:string;sub:string;ico
 function Empty({text}:{text:string}){return <div className="empty-inline">{text}</div>}
 function TransactionTable({rows,onEdit,onDelete,onDuplicate,highlightedId,groupBy='none'}:{rows:Tx[];onEdit:(t:Tx)=>void;onDelete:(t:Tx)=>void;onDuplicate:(t:Tx)=>void;highlightedId:string|null;groupBy?:string}){const [balanceRow,setBalanceRow]=useState<string|null>(null);const [balances,setBalances]=useState<{account_id:number;account_name:string;currency:string;balance:string}[]>([]);const [balanceError,setBalanceError]=useState('');async function showBalances(t:Tx){const key=`${t.kind}-${t.id}`;if(balanceRow===key){setBalanceRow(null);return;}setBalanceRow(key);setBalanceError('');try{setBalances(await request<{account_id:number;account_name:string;currency:string;balance:string}[]>(`/records/${t.kind}/${t.id}/balances-after`));}catch(e){setBalanceError((e as Error).message);setBalances([]);}}if(!rows.length)return <Empty text="No records found. Add your first income, expense or transfer."/>;const groupLabel=(t:Tx)=>groupBy==='type'?t.kind:groupBy==='month'?t.occurred_on.slice(0,7):groupBy==='category'?(t.category_name||'Uncategorized'):groupBy==='account'?(t.kind==='transfer'?`${t.account_name} → ${t.destination_account_name}`:t.account_name):'';let previousGroup='';return <div className="table-wrap"><table><thead><tr><th>Record ID</th><th>Description</th><th>Category / tags</th><th>Date</th><th>Account / movement</th><th className="right">Amount</th><th>Balances</th><th></th></tr></thead><tbody>{rows.map(t=>{const key=`${t.kind}-${t.id}`;const group=groupLabel(t);const showGroup=groupBy!=='none'&&group!==previousGroup;previousGroup=group;return <Fragment key={key}>{showGroup&&<tr className="group-header"><td colSpan={8}>{group}</td></tr>}<tr className={highlightedId===key?'duplicate-highlight':''}><td><span className="record-id">{recordUid(t)}</span></td><td><div className="pending-description-cell"><span className={`pending-kind-label ${t.kind}`}>{t.kind==='income'?'Income':t.kind==='expense'?'Expense':'Transfer'}</span><div className="transaction-title"><b>{t.description||''}</b>{t.location&&<small className="transaction-location">{t.location}</small>}</div></div></td><td>{t.kind!=='transfer'&&<span style={{color:t.category_font_color||'#334155',fontWeight:600}}>{t.category_name||'Uncategorized'}</span>}<div className="tag-list">{t.tags.map(tag=><span className="tag" key={tag} style={{backgroundColor:t.tag_colors?.[tag]||'#e8eefc',color:contrastText(t.tag_colors?.[tag]||'#e8eefc')}}>{tag}</span>)}</div></td><td>{t.occurred_on}<small className="currency-small">{t.occurred_time||'12:00'}</small></td><td>{t.kind==='transfer'?<><span>{t.account_name} → {t.destination_account_name}</span><small className="currency-small">{t.source_currency} → {t.destination_currency}</small></>:<><span>{t.account_name}</span><small className="currency-small">{t.currency}</small></>}</td><td className={`right amount ${t.kind}`}>{t.kind==='income'?'+':t.kind==='expense'?'−':''}{t.kind==='transfer'?`${money(t.source_amount||t.amount,t.source_currency||t.currency)} → ${money(t.destination_amount||t.amount,t.destination_currency||t.currency)}`:money(t.amount,t.currency)}</td><td><button className="icon-button" title="View account balances after this record" onClick={()=>showBalances(t)}><Info size={16}/></button></td><td><div className="row-actions">{!t.is_pending_origin&&<button title="Duplicate transaction" onClick={()=>onDuplicate(t)}><Copy size={15}/></button>}<button title="Edit" onClick={()=>onEdit(t)}><Pencil size={15}/></button><button title="Delete" onClick={()=>onDelete(t)}><Trash2 size={15}/></button></div></td></tr>{balanceRow===key&&<tr key={`${key}-balances`}><td colSpan={8}><div className="balance-history"><b>Account balances after this record</b>{balanceError&&<p className="form-error">{balanceError}</p>}{balances.map(a=><div className="balance-history-row" key={a.account_id}><span>{a.account_name} <small>{a.currency}</small></span><strong>{money(a.balance,a.currency)}</strong></div>)}</div></td></tr>}</Fragment>})}</tbody></table></div>}
 function Modal({title,children,onClose}:{title:string;children:React.ReactNode;onClose:()=>void}){return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><div className="modal"><div className="modal-heading"><h2>{title}</h2><button className="icon-button" onClick={onClose}><X size={20}/></button></div>{children}</div></div>}
-function CategoryPicker({options,value,onChange,emptyLabel='Uncategorized',placeholder='Search categories…'}:{options:Category[];value:string;onChange:(value:string)=>void;emptyLabel?:string;placeholder?:string}){const [query,setQuery]=useState('');const [open,setOpen]=useState(false);const selected=options.find(c=>String(c.id)===value);useEffect(()=>{if(selected?.name)setQuery(selected.name)},[selected?.name]);const matches=options.filter(c=>c.name.toLocaleLowerCase().includes(query.toLocaleLowerCase())).slice(0,10);function choose(id:string,name:string){onChange(id);setQuery(name);setOpen(false)}return <div className="category-picker"><input value={query} placeholder={placeholder} autoComplete="off" onFocus={()=>{setOpen(true);if(selected&&query===selected.name)setQuery('')}} onBlur={()=>{setOpen(false);if(value)setQuery(options.find(c=>String(c.id)===value)?.name||'')}} onChange={e=>{setQuery(e.target.value);setOpen(true);if(value)onChange('')}} aria-label="Search and select one category"/>{open&&<div className="tag-suggestions category-suggestions"><button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>choose('', '')}>{emptyLabel}</button>{matches.map(c=><button type="button" key={c.id} onMouseDown={e=>e.preventDefault()} onClick={()=>choose(String(c.id),`${c.parent_id?'↳ ':''}${c.name}`)}>{c.parent_id?'↳ ':''}{c.name}</button>)}{matches.length===0&&<span className="category-no-results">No matching categories</span>}</div>}</div>}
+
+function CategoryPicker({
+  options,
+  value,
+  onChange,
+  emptyLabel = 'Uncategorized',
+  placeholder = 'Search categories…',
+}: {
+  options: Category[];
+  value: string;
+  onChange: (value: string) => void;
+  emptyLabel?: string;
+  placeholder?: string;
+}) {
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
+
+  const selected = options.find((c) => String(c.id) === value);
+
+  function categoryLabel(category: Category) {
+    if (!category.parent_id) return category.name;
+
+    const parent = options.find((c) => c.id === category.parent_id);
+    return `${category.name} — ${parent?.name || 'Main category'}`;
+  }
+
+  useEffect(() => {
+    if (selected) {
+      setQuery(categoryLabel(selected));
+    }
+  }, [selected?.id, options]);
+
+  const matches = options
+    .filter((c) =>
+      categoryLabel(c).toLocaleLowerCase().includes(query.toLocaleLowerCase())
+    )
+    .slice(0, 10);
+
+  function choose(id: string, name: string) {
+    onChange(id);
+    setQuery(name);
+    setOpen(false);
+  }
+
+  return (
+    <div className="category-picker">
+      <input
+        value={query}
+        placeholder={placeholder}
+        autoComplete="off"
+        onFocus={() => {
+          setOpen(true);
+          if (selected && query === categoryLabel(selected)) {
+            setQuery('');
+          }
+        }}
+        onBlur={() => {
+          setOpen(false);
+          if (value) {
+            const current = options.find((c) => String(c.id) === value);
+            setQuery(current ? categoryLabel(current) : '');
+          }
+        }}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setOpen(true);
+          if (value) onChange('');
+        }}
+        aria-label="Search and select one category"
+      />
+
+      {open && (
+        <div className="tag-suggestions category-suggestions">
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => choose('', '')}
+          >
+            {emptyLabel}
+          </button>
+
+          {matches.map((c) => (
+            <button
+              type="button"
+              key={c.id}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => choose(String(c.id), categoryLabel(c))}
+            >
+              {categoryLabel(c)}
+            </button>
+          ))}
+
+          {matches.length === 0 && (
+            <span className="category-no-results">
+              No matching categories
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function TransactionModal({accounts,categories,showBalances,initial,onClose,onSave}:{accounts:Account[];categories:Category[];showBalances:boolean;initial:Tx|null;onClose:()=>void;onSave:(data:object)=>void}){const [kind,setKind]=useState<'income'|'expense'|'transfer'>(initial?.kind||'expense');const normalAccounts=accounts.filter(a=>a.account_type.toLowerCase()!=='investment');const [amount,setAmount]=useState(initial?.amount||'');const [accountId,setAccountId]=useState(String(initial?.account_id?(normalAccounts.some(a=>a.id===initial.account_id)?initial.account_id:''):(normalAccounts[0]?.id||'')));
  const account=normalAccounts.find(a=>a.id===Number(accountId));const [categoryId,setCategoryId]=useState(String(initial?.category_id||''));const [date,setDate]=useState(initial?.occurred_on||today());const [time,setTime]=useState(initial?.occurred_time||currentTime());const [description,setDescription]=useState(initial?.description||'');const [location,setLocation]=useState(initial?.location||'');const [tagText,setTagText]=useState(initial?.tags.join(', ')||'');const [source,setSource]=useState(String(initial?.source_account_id||accounts[0]?.id||''));const [dest,setDest]=useState(String(initial?.destination_account_id||accounts.find(a=>a.id!==Number(source))?.id||''));const [sourceAmount,setSourceAmount]=useState(initial?.source_amount||'');const [destAmount,setDestAmount]=useState(initial?.destination_amount||'');const [localError,setLocalError]=useState('');const [savedTags,setSavedTags]=useState<string[]>([]);const [tagFocused,setTagFocused]=useState(false);useEffect(()=>{request<{id:number;name:string;record_count:number}[]>('/tags').then(items=>setSavedTags(items.map(x=>x.name))).catch(()=>{});},[]);const tagParts=tagText.split(',');const currentTag=tagParts[tagParts.length-1]?.trim()||'';const usedTags=tagParts.slice(0,-1).map(x=>x.trim().toLowerCase());const tagSuggestions=savedTags.filter(t=>t.toLowerCase().includes(currentTag.toLowerCase())&&!usedTags.includes(t.toLowerCase())).slice(0,8);function chooseTag(tag:string){const prefix=tagParts.slice(0,-1).map(x=>x.trim()).filter(Boolean);setTagText([...prefix,tag,''].join(', '));setTagFocused(false);}const src=accounts.find(a=>a.id===Number(source));const dst=accounts.find(a=>a.id===Number(dest));const same=src&&dst&&src.currency===dst.currency;function tags(){const saved=new Map(savedTags.map(tag=>[tag.toLocaleLowerCase(),tag]));return [...new Set(tagText.split(',').map(x=>x.trim()).filter(Boolean).map(x=>saved.get(x.toLocaleLowerCase())).filter((x):x is string=>!!x))]}function submit(e:FormEvent){e.preventDefault();setLocalError('');if(kind==='transfer'){if(!src||!dst||src.id===dst.id){setLocalError('Choose different source and destination accounts.');return;}if(!sourceAmount||Number(sourceAmount)<=0||(!same&&(!destAmount||Number(destAmount)<=0))){setLocalError('Enter valid amounts for both accounts.');return;}onSave({kind:'transfer',source_account_id:src.id,destination_account_id:dst.id,source_amount:sourceAmount,destination_amount:same?undefined:destAmount,occurred_on:date,occurred_time:time,description,tags:tags()});return;}if(!account){setLocalError('Create an account first.');return;}if(!amount||Number(amount)<=0){setLocalError('Enter an amount greater than zero.');return;}onSave({kind,amount,currency:account.currency,occurred_on:date,occurred_time:time,description,location,account_id:account.id,category_id:categoryId?Number(categoryId):null,tags:tags()});}const eligible=categories.filter(c=>(c.kind==='both'||c.kind===kind));const parents=eligible.filter(c=>c.parent_id===null);const options=parents.flatMap(parent=>[parent,...eligible.filter(c=>c.parent_id===parent.id)]);return <Modal title={initial?'Edit record':'Add transaction'} onClose={onClose}><form className="form" onSubmit={submit}><div className="segmented"><button type="button" disabled={!!initial} className={kind==='expense'?'selected expense':''} onClick={()=>setKind('expense')}>Expense</button><button type="button" disabled={!!initial} className={kind==='income'?'selected income':''} onClick={()=>setKind('income')}>Income</button><button type="button" disabled={!!initial} className={kind==='transfer'?'selected transfer':''} onClick={()=>setKind('transfer')}>Transfer</button></div>{kind==='transfer'?<><div className="form-grid"><label>From account<select required value={source} onChange={e=>{setSource(e.target.value);if(Number(e.target.value)===Number(dest))setDest(String(accounts.find(a=>a.id!==Number(e.target.value))?.id||''))}}>{accounts.map(a=><option key={a.id} value={a.id}>{a.name} ({a.currency}){showBalances?` · ${a.balance}`:''}</option>)}</select></label><label>To account<select required value={dest} onChange={e=>setDest(e.target.value)}>{accounts.filter(a=>a.id!==Number(source)).map(a=><option key={a.id} value={a.id}>{a.name} ({a.currency})</option>)}</select></label></div><div className="form-grid"><label>Amount to debit <span>{src?.currency||''}</span><input required type="number" min="0.0001" step="any" value={sourceAmount} onChange={e=>{setSourceAmount(e.target.value);if(same)setDestAmount(e.target.value)}}/></label><label>Amount to credit <span>{dst?.currency||''}</span><input required={!same} readOnly={!!same} type="number" min="0.0001" step="any" value={same?sourceAmount:destAmount} onChange={e=>setDestAmount(e.target.value)} placeholder={same?'Same amount':'Enter received amount'}/></label></div>{!same&&<p className="helper">For different currencies, enter the exact amount received after conversion.</p>}</>:<><div className="form-grid account-amount-row"><label>Account<select required value={accountId} onChange={e=>setAccountId(e.target.value)}><option value="">Select account</option>{normalAccounts.map(a=><option value={a.id} key={a.id}>{a.name} ({a.currency})</option>)}</select></label><label>Amount <span>{account?.currency||'Choose account'}</span><input required type="number" min="0.0001" step="any" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="0.00"/></label></div><label>Category<CategoryPicker key={`transaction-category-${kind}`} options={options} value={categoryId} onChange={setCategoryId} emptyLabel="Uncategorized" placeholder="Search categories…"/></label></>}<div className="form-grid"><label>Date<input required type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><label>Time<input required type="time" value={time} onChange={e=>setTime(e.target.value)}/></label></div><label>{kind==='transfer'?'Reason':'Description'}<input value={description} onChange={e=>setDescription(e.target.value)} placeholder={kind==='transfer'?'e.g. Move money to savings':'What was this for?'}/></label>{kind!=='transfer'&&<label>Location <span>Optional</span><input value={location} onChange={e=>setLocation(e.target.value)} placeholder="e.g. Supermarket, Colombo"/></label>}<label>Tags <span>Select existing saved tags only</span><div className="tag-entry-wrap"><input value={tagText} onFocus={()=>setTagFocused(true)} onBlur={()=>setTagFocused(false)} onChange={e=>{setTagText(e.target.value);setTagFocused(true)}} placeholder="Search saved tags; select a suggestion" autoComplete="off"/>{tagFocused&&tagSuggestions.length>0&&<div className="tag-suggestions">{tagSuggestions.map(tag=><button type="button" key={tag} onMouseDown={e=>e.preventDefault()} onClick={()=>chooseTag(tag)}>{tag}</button>)}</div>}</div></label>{localError&&<div className="form-error">{localError}</div>}<div className="modal-actions"><button type="button" className="button secondary" onClick={onClose}>Cancel</button><button className="button primary" type="submit">{initial?'Save changes':kind==='transfer'?'Record transfer':'Save transaction'}</button></div></form></Modal>}
