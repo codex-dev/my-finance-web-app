@@ -165,14 +165,35 @@ class ExchangeRate(Base):
 # The Supabase tables are provisioned explicitly in the project; the app does not
 # create or mutate the production schema at startup.
 app = FastAPI(title="My Finance API", version="2.0.0")
-allowed_origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "http://127.0.0.1:5173,http://localhost:5173").split(",") if x.strip()]
-app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_credentials=False,
-                   allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-                   allow_headers=["Authorization", "Content-Type"])
+
+allowed_origins = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv(
+        "CORS_ORIGINS",
+        "http://127.0.0.1:5173,http://localhost:5173"
+    ).split(",")
+    if origin.strip()
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+    expose_headers=["Content-Disposition"],
+    max_age=600,
+)
 
 @app.middleware("http")
 async def verify_supabase_session(request: Request, call_next):
     path = request.url.path
+
+    # CORS preflight requests must never require authentication.
+    if request.method == "OPTIONS":
+        return await call_next(request)
+
+    # Health checks and non-API requests do not require authentication.
     if not path.startswith("/api/") or path == "/api/health":
         return await call_next(request)
     # Unit tests may replace the database dependency and inject their own auth fixture.
