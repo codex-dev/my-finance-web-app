@@ -1,8 +1,16 @@
-export const APP_VERSION = '1.6.0';
+export const APP_VERSION = '1.6.1';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.6.1', title: 'Settings layout and typography improvements', changes: [
+    "Added a searchable Settings interface so preferences can be found by name or related keywords.",
+    "Reorganized Settings into a responsive three-column grid of separate preference cards, with fewer columns on smaller screens.",
+    "Replaced the previous proportional and serif font choices with popular monospaced typefaces: JetBrains Mono, Fira Code, Source Code Pro, IBM Plex Mono, Roboto Mono and Ubuntu Mono, while retaining the system default.",
+    "Added hosted font resources with local monospace fallbacks so selected typefaces can render even when a font is not installed on the device.",
+    "Corrected transaction-table category and subcategory label contrast in dark mode independently of category colours configured for light mode."
+  ]},
+
   { version: '1.6.0', title: 'Preferences, versioning and accessibility refinements', changes: [
     "Introduced semantic application versioning using the MAJOR.MINOR.PATCH format and synchronized the frontend package version.",
     "Added a Release notes action in Settings that opens a scrollable, version-grouped history, ordered from newest to oldest.",
