@@ -146,9 +146,14 @@ tbody tr.duplicate-highlight, tbody tr.duplicate-highlight:hover { animation: du
 }
 
 /* Searchable single-select category fields share the saved-tag suggestion styling. */
-.category-picker{position:relative;width:100%;min-width:0}
-.category-picker input{box-sizing:border-box}
-.category-suggestions{max-height:210px}
+.category-picker{display:block;position:relative;width:100%;min-width:0}
+.category-picker input{box-sizing:border-box;width:100%}
+.category-picker-popover{z-index:50;min-width:var(--trigger-width);max-width:min(420px,calc(100vw - 32px));background:var(--surface,#fff);border:1px solid var(--border,#dfe5ee);border-radius:9px;box-shadow:0 8px 24px #1720331a;padding:4px;outline:none}
+.category-suggestions{max-height:210px;overflow-y:auto;outline:none}
+.category-suggestions [role="option"]{display:block;width:100%;border:0;border-radius:6px;padding:9px 10px;color:var(--text,#354258);font-size:12px;cursor:pointer;outline:none}
+.category-suggestions [role="option"][data-focused],.category-suggestions [role="option"][data-selected]{background:var(--surface-hover,#edf2ff);color:var(--accent-text,#315bd0)}
+.category-suggestions [role="option"][aria-disabled="true"]{cursor:default}
+.category-no-results{display:block;padding:3px 0;color:#8b95a5;font-size:11px}
 .category-no-results{display:block;padding:9px 10px;color:#8b95a5;font-size:11px}
 .pending-account-spacer{display:block;height:0;line-height:0;visibility:hidden}
 .pending-amount-category label{align-content:start}
