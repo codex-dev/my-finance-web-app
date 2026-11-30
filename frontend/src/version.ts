@@ -1,8 +1,16 @@
-export const APP_VERSION = '1.6.1';
+export const APP_VERSION = '1.6.2';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.6.2', title: 'Sidebar branding and typography controls', changes: [
+    "Moved the current application version beneath the My Finance name in the sidebar and removed the duplicate version display from the bottom of the sidebar.",
+    "Removed the Release notes button from the top-right of the Settings heading; release history remains accessible through the Application settings card.",
+    "Replaced the fixed list of hosted monospaced fonts with discovery of font families installed locally on the user's PC, subject to browser permission and support.",
+    "Added a font-size slider with a displayed pixel value and a practical 12–20px range.",
+    "Persisted the selected installed font and font-size preference locally on the device."
+  ]},
+
   { version: '1.6.1', title: 'Settings layout and typography improvements', changes: [
     "Added a searchable Settings interface so preferences can be found by name or related keywords.",
     "Reorganized Settings into a responsive three-column grid of separate preference cards, with fewer columns on smaller screens.",
