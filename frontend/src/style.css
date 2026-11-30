@@ -212,7 +212,7 @@ tbody tr.duplicate-highlight, tbody tr.duplicate-highlight:hover { animation: du
 .color-rgb-fields>span{padding-bottom:9px;color:var(--muted,#64748b);font-size:11px;font-weight:700}
 .color-rgb-fields label{min-width:0}
 .color-rgb-fields input{width:100%;min-width:0;min-height:34px;padding:6px;border:1px solid var(--border,#d1d5db);border-radius:7px;background:var(--surface,#fff);color:var(--text,inherit);font:inherit;font-size:12px} */
-.transaction-location{display:block;margin-top:3px;color:var(--muted,#64748b);font-size:11px;line-height:1.35}
+.transaction-location{display:flex;align-items:center;gap:4px;margin-top:3px;color:var(--muted,#64748b);font-size:11px;line-height:1.35}.transaction-location svg{flex:0 0 auto;color:#8b96a8}
 .subcategory-count{margin-left:4px;color:var(--muted,#64748b);font-size:11px;font-weight:500}
 .tag-sort-options{display:flex;align-items:center;gap:12px;margin:10px 0 8px}
 .tag-sort-options label{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted,#64748b)}
@@ -505,4 +505,47 @@ tbody tr.duplicate-highlight, tbody tr.duplicate-highlight:hover { animation: du
  .categories-page .tag-editor-form{grid-template-columns:minmax(0,1fr) auto}
  .categories-page .tag-editor-form>label:first-child{grid-column:1/-1}
  .categories-page .tag-editor-form .manager-form-actions{grid-column:1/-1;justify-content:flex-end}
+}
+
+
+/* Align category and tag metadata consistently at the right edge, beside actions. */
+.categories-page .category-parent-row,
+.categories-page .subcategory-row,
+.categories-page .tag-row{
+ display:grid;
+ grid-template-columns:minmax(0,1fr) auto auto auto;
+ align-items:center;
+ justify-content:initial;
+ column-gap:10px;
+}
+.categories-page .category-parent-row>.category-parent-name,
+.categories-page .subcategory-row>span:first-child,
+.categories-page .tag-row>.tag{
+ min-width:0;
+ justify-self:start;
+}
+.categories-page .category-parent-row>.count-pill,
+.categories-page .subcategory-row>.count-pill,
+.categories-page .tag-row>.count-pill,
+.categories-page .category-parent-row>.pill,
+.categories-page .subcategory-row>.pill{
+ justify-self:end;
+ white-space:nowrap;
+}
+.categories-page .category-parent-row>.row-actions,
+.categories-page .subcategory-row>.row-actions,
+.categories-page .tag-row>.row-actions{
+ justify-self:end;
+}
+@media(max-width:520px){
+ .categories-page .category-parent-row,
+ .categories-page .subcategory-row,
+ .categories-page .tag-row{column-gap:6px;}
+ .categories-page .category-parent-row>.count-pill,
+ .categories-page .subcategory-row>.count-pill,
+ .categories-page .tag-row>.count-pill{font-size:9px;padding:3px 5px;}
+ .categories-page .category-parent-row>.pill,
+ .categories-page .subcategory-row>.pill{font-size:9px;padding:4px 5px;}
+ .categories-page .row-actions{gap:0;}
+ .categories-page .row-actions button{padding:5px;}
 }
