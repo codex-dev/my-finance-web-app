@@ -1680,3 +1680,118 @@ img, svg, canvas, video { max-width:100%; }
   width:38px; min-width:38px !important; height:38px; padding:0 !important; gap:0;
 }
 .theme-toggle > span { display:none !important; }
+
+
+/* Consistent portrait form-field alignment for transaction and pending dates. */
+@media (max-width:680px) and (orientation:portrait) {
+  .modal .form {
+    width:100%;
+    min-width:0;
+  }
+  .modal .form > label,
+  .modal .form > .form-grid,
+  .modal .form > .date-time-fields {
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    box-sizing:border-box;
+  }
+  .modal .form .date-time-fields {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    align-items:stretch;
+    gap:12px;
+    margin:0;
+  }
+  .modal .form .date-time-fields > label {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    width:100%;
+    min-width:0;
+    max-width:100%;
+  }
+  .modal .form .date-time-fields input[type="date"],
+  .modal .form .date-time-fields input[type="time"] {
+    display:block;
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    box-sizing:border-box;
+  }
+
+  /* Keep every chart filter field within an evenly spaced, shrinkable column. */
+  .chart-filter-controls {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:end;
+    column-gap:12px;
+    row-gap:12px;
+    width:100%;
+    min-width:0;
+  }
+  .chart-filter-controls > label {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:6px;
+    min-width:0;
+    width:100%;
+    max-width:100%;
+  }
+  .chart-filter-controls input[type="date"],
+  .chart-filter-controls input,
+  .chart-filter-controls select {
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    box-sizing:border-box;
+  }
+  .chart-filter-controls .chart-presets {
+    grid-column:1/-1;
+    min-width:0;
+    width:100%;
+  }
+
+  /* Other date-range filters use the same content width as adjacent controls. */
+  .range-filters {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    align-items:stretch;
+    gap:11px;
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    padding:12px;
+    box-sizing:border-box;
+  }
+  .range-filters > label {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    width:100%;
+    min-width:0;
+    max-width:100%;
+  }
+  .range-filters input,
+  .range-filters select {
+    display:block;
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    box-sizing:border-box;
+  }
+
+  /* Match the theme control's footprint to the notification/alarm icon button. */
+  .top-actions > .theme-toggle {
+    display:inline-grid !important;
+    grid-column:auto;
+    justify-self:start;
+    align-self:center;
+    flex:0 0 38px;
+    width:38px !important;
+    min-width:38px !important;
+    max-width:38px;
+    height:38px;
+    padding:0 !important;
+    margin:0;
+    box-sizing:border-box;
+  }
+}
