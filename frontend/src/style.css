@@ -1188,3 +1188,6 @@ body, button, input, select, textarea { font-family:var(--app-font-family, syste
 .money-amount-cell { display:inline-flex; align-items:center; justify-content:flex-end; gap:4px; flex-wrap:wrap; }
 .fx-status { display:block; color:var(--text-muted); font-size:11px; line-height:1.45; }
 .fx-attribution { color:var(--text-muted); font-size:10px; text-decoration:underline; text-underline-offset:2px; }
+
+.fx-footer { display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:5px 12px; padding:12px 4px 4px; color:var(--text-muted); font-size:10px; line-height:1.4; }
+.fx-footer a { color:var(--text-muted); text-decoration:underline; text-underline-offset:2px; }
