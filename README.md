@@ -4,7 +4,7 @@ A personal finance tracker built to manage accounts, income, expenses, transfers
 
 The project can be run locally in a browser, deployed as a web application, or packaged as a Windows desktop executable.
 
-> **Current application version:** 1.6.3
+> **Current application version:** 1.6.4
 
 ## Contents
 
