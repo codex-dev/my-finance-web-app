@@ -1795,3 +1795,81 @@ img, svg, canvas, video { max-width:100%; }
     box-sizing:border-box;
   }
 }
+
+/* Mobile portrait: hard-bound native date controls and preserve form alignment. */
+@media (max-width:680px) and (orientation:portrait) {
+  .modal, .modal .form, .modal .form-grid, .modal .form-grid.date-time-fields,
+  .modal .form-grid.date-time-fields > label,
+  .modal .form-grid.date-time-fields > label > input,
+  .chart-filters, .chart-filter-controls, .chart-filter-controls > label {
+    box-sizing:border-box !important;
+    min-width:0 !important;
+    max-width:100% !important;
+  }
+  .modal .form { display:grid; grid-template-columns:minmax(0,1fr); width:100%; }
+  .modal .form-grid.date-time-fields {
+    display:grid !important; grid-template-columns:minmax(0,1fr) !important;
+    width:100% !important; gap:12px; margin:0;
+  }
+  .modal .form-grid.date-time-fields > label {
+    display:grid !important; grid-template-columns:minmax(0,1fr);
+    width:100% !important; min-width:0 !important;
+  }
+  .modal .form-grid.date-time-fields input[type="date"],
+  .modal .form-grid.date-time-fields input[type="time"] {
+    display:block; width:100% !important; min-width:0 !important;
+    max-width:100% !important; min-inline-size:0 !important;
+    inline-size:100% !important; box-sizing:border-box !important;
+    padding-inline:6px; font-size:12px;
+  }
+  .chart-filters { width:100%; }
+  .chart-filter-controls {
+    display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    width:100% !important; min-width:0 !important; gap:10px 12px;
+  }
+  .chart-filter-controls > label {
+    display:grid !important; grid-template-columns:minmax(0,1fr);
+    width:100% !important; min-width:0 !important;
+  }
+  .chart-filter-controls input, .chart-filter-controls select {
+    display:block; width:100% !important; min-width:0 !important;
+    max-width:100% !important; min-inline-size:0 !important;
+    inline-size:100% !important; box-sizing:border-box !important;
+    padding-inline:6px; font-size:11px;
+  }
+  /* Theme, bell, Add Transaction and Sign Out stay on one row. */
+  .top-actions {
+    display:flex !important; flex-direction:row !important; flex-wrap:nowrap !important;
+    align-items:center; justify-content:flex-start; gap:5px;
+    width:100% !important; min-width:0 !important;
+  }
+  .top-actions > .theme-toggle {
+    display:grid !important; place-items:center; flex:0 0 36px !important;
+    width:36px !important; min-width:36px !important; max-width:36px !important;
+    height:36px; padding:0 !important;
+  }
+  .top-actions > .notification-wrap {
+    display:flex; flex:0 0 36px; width:36px; min-width:36px;
+    justify-content:center; align-items:center;
+  }
+  .top-actions > .notification-wrap .notification-button {
+    flex:0 0 36px; width:36px; min-width:36px; height:36px; padding:0;
+  }
+  .top-actions > .button:not(.theme-toggle) {
+    flex:0 1 auto; width:auto !important; min-width:0 !important;
+    min-height:36px; padding:7px 7px !important; gap:4px;
+    font-size:10px !important; line-height:1.1; white-space:nowrap;
+  }
+}
+@media (max-width:390px) and (orientation:portrait) {
+  .chart-filter-controls { grid-template-columns:minmax(0,1fr) !important; }
+  .top-actions { gap:4px; }
+  .top-actions > .theme-toggle,
+  .top-actions > .notification-wrap,
+  .top-actions > .notification-wrap .notification-button {
+    flex-basis:34px; width:34px !important; min-width:34px !important; max-width:34px !important;
+  }
+  .top-actions > .button:not(.theme-toggle) {
+    padding-inline:5px !important; font-size:9px !important;
+  }
+}
