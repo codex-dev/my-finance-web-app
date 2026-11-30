@@ -1,4 +1,5 @@
 import { FormEvent, Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { ComboBox, Input as AriaInput, ListBox, ListBoxItem, Popover } from 'react-aria-components';
 import { supabase } from './supabase';
 import { APP_VERSION, RELEASE_NOTES } from './version';
 import { ArrowDown, ArrowUp, Download, LayoutDashboard, Plus, Search, Wallet, RefreshCw, Tags, Trash2, Pencil, X, Info, Settings, LockKeyhole, ShieldCheck, Eye, EyeOff, Activity, CalendarClock, CheckCircle2, RotateCcw, Copy, Bell, Mail, MailOpen, ChevronDown, ChevronUp, GripVertical, MapPin, Moon, Sun, History, Type } from 'lucide-react';
@@ -268,8 +269,6 @@ function TransactionTable({rows,onEdit,onDelete,onDuplicate,highlightedId,groupB
 function Modal({title,children,onClose}:{title:string;children:React.ReactNode;onClose:()=>void}){return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><div className="modal"><div className="modal-heading"><h2>{title}</h2><button className="icon-button" onClick={onClose}><X size={20}/></button></div>{children}</div></div>}
 function CategoryPicker({options,value,onChange,emptyLabel='Uncategorized',placeholder='Search categories…',strictSelection=false,onQueryValidityChange,onSelectionConfirmedChange}:{options:Category[];value:string;onChange:(value:string)=>void;emptyLabel?:string;placeholder?:string;strictSelection?:boolean;onQueryValidityChange?:(invalid:boolean)=>void;onSelectionConfirmedChange?:(confirmed:boolean)=>void}){
  const [query,setQuery]=useState('');
- const [open,setOpen]=useState(false);
- const [explicitSelection,setExplicitSelection]=useState(strictSelection&&!!value);
  const selected=options.find(c=>String(c.id)===value);
  function categoryLabel(category:Category){
   if(!category.parent_id)return category.name;
@@ -277,48 +276,49 @@ function CategoryPicker({options,value,onChange,emptyLabel='Uncategorized',place
   return `${parent?.name||'Main category'} > ${category.name}`;
  }
  useEffect(()=>{
-  if(selected){
-   setQuery(categoryLabel(selected));
-   setExplicitSelection(true);
-   setOpen(false);
-   onQueryValidityChange?.(false);
-  }else if(!value){
-   // Keep the visible picker text in sync when the parent form resets its value.
+  if(selected)setQuery(categoryLabel(selected));
+ },[selected?.id,options]);
+ const matches=options.filter(c=>categoryLabel(c).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())).slice(0,30);
+ function choose(key:React.Key|null){
+  if(key===null)return;
+  const id=String(key);
+  if(id==='__uncategorized__'){
+   onChange('');
    setQuery('');
-   setExplicitSelection(false);
-   setOpen(false);
    onQueryValidityChange?.(false);
-   onSelectionConfirmedChange?.(false);
+   onSelectionConfirmedChange?.(true);
+   return;
   }
- },[selected?.id,value,options]);
- const matches=options.filter(c=>categoryLabel(c).toLocaleLowerCase().includes(query.toLocaleLowerCase())).slice(0,10);
- function choose(id:string,name:string){
+  const category=options.find(c=>String(c.id)===id);
+  if(!category)return;
   onChange(id);
-  setQuery(id?name:emptyLabel);
-  setExplicitSelection(true);
-  setOpen(false);
-  onQueryValidityChange?.(false);onSelectionConfirmedChange?.(true);
+  setQuery(categoryLabel(category));
+  onQueryValidityChange?.(false);
+  onSelectionConfirmedChange?.(true);
  }
- function clear(){
-  onChange('');
-  setQuery('');
-  setExplicitSelection(false);
-  setOpen(true);
-  onQueryValidityChange?.(false);onSelectionConfirmedChange?.(false);
- }
- return <div className={`category-picker${strictSelection?' strict-category-picker':''}`}>
-  <input value={query} placeholder={placeholder} autoComplete="off" readOnly={strictSelection&&(!!value||explicitSelection)}
-   onFocus={()=>{if(!strictSelection||(!value&&!explicitSelection))setOpen(true)}}
-   onBlur={()=>setOpen(false)}
-   onChange={e=>{if(strictSelection&&value)return;const next=e.target.value;setQuery(next);setOpen(true);if(value)onChange('');onQueryValidityChange?.(!!next.trim())}}
-   aria-label="Search and select one category" aria-autocomplete="list" aria-expanded={open}/>
-  {strictSelection&&(!!value||explicitSelection)&&<button type="button" className="category-clear" title="Clear selected category" aria-label="Clear selected category" onMouseDown={e=>e.preventDefault()} onClick={clear}><X size={14}/></button>}
-  {open&&<div className="tag-suggestions category-suggestions" role="listbox">
-   <button type="button" role="option" onMouseDown={e=>e.preventDefault()} onClick={()=>choose('','')}>{emptyLabel}</button>
-   {matches.map(c=><button type="button" role="option" key={c.id} onMouseDown={e=>e.preventDefault()} onClick={()=>choose(String(c.id),categoryLabel(c))}>{categoryLabel(c)}</button>)}
-   {matches.length===0&&<span className="category-no-results">No matching categories</span>}
-  </div>}
- </div>
+ return <ComboBox
+  className={`category-picker${strictSelection?' strict-category-picker':''}`}
+  selectedKey={value||null}
+  inputValue={query}
+  onInputChange={next=>{
+   setQuery(next);
+   if(value)onChange('');
+   onQueryValidityChange?.(!!next.trim());
+   onSelectionConfirmedChange?.(false);
+  }}
+  onSelectionChange={choose}
+  allowsEmptyCollection
+  menuTrigger="input"
+ >
+  <AriaInput className="category-picker-input" placeholder={placeholder} aria-label="Search categories and subcategories" autoComplete="off"/>
+  <Popover className="category-picker-popover">
+   <ListBox className="category-suggestions" aria-label="Matching categories">
+    <ListBoxItem id="__uncategorized__" textValue={emptyLabel}>{emptyLabel}</ListBoxItem>
+    {matches.map(category=><ListBoxItem key={category.id} id={String(category.id)} textValue={categoryLabel(category)}>{categoryLabel(category)}</ListBoxItem>)}
+    {matches.length===0&&query.trim()!==''&&<ListBoxItem id="__no_matches__" isDisabled textValue="No matching categories"><span className="category-no-results">No matching categories</span></ListBoxItem>}
+   </ListBox>
+  </Popover>
+ </ComboBox>
 }
 
 function TransactionModal({accounts,categories,showBalances,initial,onClose,onSave}:{accounts:Account[];categories:Category[];showBalances:boolean;initial:Tx|null;onClose:()=>void;onSave:(data:object)=>void}){const [kind,setKind]=useState<'income'|'expense'|'transfer'>(initial?.kind||'expense');const normalAccounts=accounts.filter(a=>a.account_type.toLowerCase()!=='investment');const [amount,setAmount]=useState(initial?.amount||'');const [accountId,setAccountId]=useState(String(initial?.account_id?(normalAccounts.some(a=>a.id===initial.account_id)?initial.account_id:''):(normalAccounts[0]?.id||'')));
