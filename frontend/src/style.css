@@ -1182,7 +1182,8 @@ body, button, input, select, textarea { font-family:var(--app-font-family, syste
 
 
 /* Currency equivalents are supplementary and visually secondary. */
-.money-display { display:inline-flex; flex-direction:column; align-items:inherit; gap:1px; line-height:1.3; vertical-align:middle; }
+.money-display { display:inline-flex; flex-direction:column; align-items:flex-start; gap:1px; line-height:1.3; vertical-align:middle; }
+.right .money-display,.amount .money-display,.balance .money-display,.account-list-balance .money-display { align-items:flex-end; }
 .money-lkr-equivalent { display:block; color:var(--text-muted); font-size:.8em; font-weight:500; line-height:1.25; white-space:nowrap; }
 .money-amount-cell { display:inline-flex; align-items:center; justify-content:flex-end; gap:4px; flex-wrap:wrap; }
 .fx-status { display:block; color:var(--text-muted); font-size:11px; line-height:1.45; }
