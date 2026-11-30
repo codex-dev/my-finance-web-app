@@ -4,7 +4,7 @@ A personal finance tracker built to manage accounts, income, expenses, transfers
 
 The project can be run locally in a browser, deployed as a web application, or packaged as a Windows desktop executable.
 
-> **Current application version:** 1.6.0
+> **Current application version:** 1.6.1
 
 ## Contents
 
@@ -56,7 +56,7 @@ The project can be run locally in a browser, deployed as a web application, or p
 
 ### Personalization and installation
 - Switch between light and dark themes; the selection is saved on the device.
-- Choose a preferred application font from the Settings page.
+- Choose a preferred application font from the Settings page, including popular monospaced typefaces.
 - View the current application version and detailed release notes in the app.
 - Install the web app as a standalone Progressive Web App (PWA) in supported browsers.
 
