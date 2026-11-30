@@ -2,16 +2,15 @@ export const APP_VERSION = '1.6.4';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
+export const RELEASE_NOTES = [
   { version: '1.6.4', title: 'LKR equivalents and typography preferences', changes: [
     "Added supplementary LKR equivalents beside foreign-currency amounts in read-only views, including accounts, transactions, pending records, selection summaries and chart values.",
     "Kept all editable amount fields in their original account or transaction currency.",
     "Added daily LKR-based exchange rates with local caching, offline fallback and provider attribution. Converted values are indicative and use the latest available daily rates.",
     "Replaced local font discovery with a curated set of free monospaced fonts: JetBrains Mono, Fira Code, Source Code Pro, IBM Plex Mono, Roboto Mono and Ubuntu Mono.",
-    "Corrected font scaling so inherited text is scaled through its parent while explicitly sized elements retain a single stable base size.",
+    "Corrected font scaling so inherited text is scaled consistently while preserving the selected size across dynamically rendered elements.",
     "Persisted font family and font size preferences with validated defaults."
   ]},
-
-export const RELEASE_NOTES = [
   { version: '1.6.3', title: 'Chart category grouping and typography refinements', changes: [
     "Updated font-size scaling so existing and dynamically rendered interface text elements respond to the selected size instead of relying only on inherited body text.",
     "Changed the Expenses by category pie chart to aggregate subcategory transactions into their main parent categories.",
