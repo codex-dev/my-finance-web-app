@@ -1507,8 +1507,9 @@ img, svg, canvas, video { max-width:100%; }
     gap:7px;
     min-width:104px;
   }
-  .pending-page .pending-actions-cell .row-actions button,
-  .transactions-page .table-wrap .row-actions button {
+  .table-wrap table td:last-child { min-width:112px; }
+  .table-wrap .row-actions { min-width:104px; flex-wrap:nowrap; gap:7px; }
+  .table-wrap .row-actions button {
     display:grid;
     place-items:center;
     flex:0 0 34px;
@@ -1523,8 +1524,7 @@ img, svg, canvas, video { max-width:100%; }
     border-radius:8px;
     touch-action:manipulation;
   }
-  .pending-page .pending-actions-cell .row-actions svg,
-  .transactions-page .table-wrap .row-actions svg {
+  .table-wrap .row-actions svg {
     display:block;
     width:16px;
     height:16px;
