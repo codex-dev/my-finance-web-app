@@ -270,6 +270,7 @@ function Modal({title,children,onClose}:{title:string;children:React.ReactNode;o
 function CategoryPicker({options,value,onChange,emptyLabel='Uncategorized',placeholder='Search categories…',strictSelection=false,onQueryValidityChange,onSelectionConfirmedChange}:{options:Category[];value:string;onChange:(value:string)=>void;emptyLabel?:string;placeholder?:string;strictSelection?:boolean;onQueryValidityChange?:(invalid:boolean)=>void;onSelectionConfirmedChange?:(confirmed:boolean)=>void}){
  const [query,setQuery]=useState('');
  const [explicitSelection,setExplicitSelection]=useState(strictSelection&&!!value);
+ const selectionInputRef=useRef<string|null>(null);
  const selected=options.find(c=>String(c.id)===value);
  function categoryLabel(category:Category){
   if(!category.parent_id)return category.name;
@@ -285,7 +286,8 @@ function CategoryPicker({options,value,onChange,emptyLabel='Uncategorized',place
   const id=String(key);
   if(id==='__uncategorized__'){
    onChange('');
-   setQuery('');
+   selectionInputRef.current=emptyLabel;
+   setQuery(emptyLabel);
    setExplicitSelection(true);
    onQueryValidityChange?.(false);
    onSelectionConfirmedChange?.(true);
@@ -294,6 +296,7 @@ function CategoryPicker({options,value,onChange,emptyLabel='Uncategorized',place
   const category=options.find(c=>String(c.id)===id);
   if(!category)return;
   onChange(id);
+  selectionInputRef.current=categoryLabel(category);
   setQuery(categoryLabel(category));
   setExplicitSelection(true);
   onQueryValidityChange?.(false);
@@ -305,6 +308,8 @@ function CategoryPicker({options,value,onChange,emptyLabel='Uncategorized',place
   inputValue={query}
   onInputChange={next=>{
    setQuery(next);
+   if(selectionInputRef.current===next){selectionInputRef.current=null;return;}
+   selectionInputRef.current=null;
    setExplicitSelection(false);
    if(value)onChange('');
    onQueryValidityChange?.(!!next.trim());
