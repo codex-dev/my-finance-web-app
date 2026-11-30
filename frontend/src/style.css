@@ -549,3 +549,15 @@ tbody tr.duplicate-highlight, tbody tr.duplicate-highlight:hover { animation: du
  .categories-page .row-actions{gap:0;}
  .categories-page .row-actions button{padding:5px;}
 }
+
+/* Transaction table column and balance-action refinements */
+.transactions-page .transaction-title{display:block}
+.transactions-page .transaction-title b{margin:0 0 3px}
+.transactions-page .transaction-location{display:flex;align-items:center;gap:4px;margin-top:4px;color:#8a95a7;font-size:10px}
+.transactions-page .amount{white-space:nowrap}
+.transactions-page .balance-inline{display:inline-grid;vertical-align:middle;margin-left:5px;padding:3px}
+.transactions-page .row-actions{white-space:nowrap}
+.pending-page table{min-width:0;width:100%}
+.pending-account-controls{min-width:0}
+.pending-page .pending-account-status-cell{width:1%;white-space:nowrap}
+.pending-page .pending-actions-heading,.pending-page .pending-actions-cell{width:1%;white-space:nowrap}
