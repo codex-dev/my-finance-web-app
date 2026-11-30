@@ -1452,6 +1452,8 @@ img, svg, canvas, video { max-width:100%; }
 }
 
 
+.categories-page .manage-tabs { display:none; }
+
 /* Mobile portrait refinements: prevent form-control collisions and improve table actions. */
 @media (max-width: 680px) {
   .modal .form,
