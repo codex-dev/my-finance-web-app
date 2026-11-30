@@ -66,6 +66,82 @@ export default function App(){
   const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,nextSession)=>setSession(nextSession));
   return ()=>{alive=false;subscription.unsubscribe()};
  },[]);
+ useEffect(()=>{
+  /*
+   * Native date/time controls can retain browser-specific intrinsic dimensions.
+   * On portrait phones, measure the real text/select controls in the same form
+   * and mirror their rendered width + height onto date/time controls. Resize
+   * observation keeps them synchronized when the viewport or form layout changes.
+   */
+  const mobilePortrait=()=>window.matchMedia('(max-width: 680px) and (orientation: portrait)').matches;
+  const syncDateControls=()=>{
+   if(!mobilePortrait()){
+    document.querySelectorAll<HTMLInputElement>('.modal .form input[type="date"], .modal .form input[type="time"]').forEach(input=>{
+     ['width','min-width','max-width','height','min-height','box-sizing'].forEach(property=>input.style.removeProperty(property));
+    });
+    return;
+   }
+   document.querySelectorAll<HTMLFormElement>('.modal form.form').forEach(form=>{
+    const dateControls=Array.from(form.querySelectorAll<HTMLInputElement>('input[type="date"], input[type="time"]'));
+    if(!dateControls.length)return;
+    const references=Array.from(form.querySelectorAll<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>(
+     'input:not([type="date"]):not([type="time"]):not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea'
+    )).filter(control=>control.getClientRects().length>0);
+    if(!references.length)return;
+    // Use the widest visible ordinary field: in the shared mobile form grid,
+    // this is the authoritative width used by text inputs and dropdowns.
+    const reference=references.reduce((widest,current)=>
+     current.getBoundingClientRect().width>widest.getBoundingClientRect().width?current:widest
+    );
+    const referenceRect=reference.getBoundingClientRect();
+    if(referenceRect.width<=0||referenceRect.height<=0)return;
+    dateControls.forEach(input=>{
+     const values:{[key:string]:string}={
+      width:referenceRect.width+'px',
+      'min-width':'0',
+      'max-width':referenceRect.width+'px',
+      height:referenceRect.height+'px',
+      'min-height':referenceRect.height+'px',
+      'box-sizing':'border-box'
+     };
+     Object.entries(values).forEach(([property,value])=>{
+      if(input.style.getPropertyValue(property)!==value||input.style.getPropertyPriority(property)!=='important')
+       input.style.setProperty(property,value,'important');
+     });
+     const label=input.closest('label') as HTMLLabelElement|null;
+     if(label){
+      label.style.setProperty('width','100%','important');
+      label.style.setProperty('min-width','0','important');
+      label.style.setProperty('max-width','100%','important');
+      label.style.setProperty('box-sizing','border-box','important');
+     }
+    });
+   });
+  };
+  let resizeObserver:ResizeObserver|undefined;
+  const observeCurrentForms=()=>{
+   syncDateControls();
+   if(!resizeObserver)return;
+   document.querySelectorAll<HTMLFormElement>('.modal form.form').forEach(form=>{
+    resizeObserver!.observe(form);
+    form.querySelectorAll('input:not([type="date"]):not([type="time"]):not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),select,textarea').forEach(control=>resizeObserver!.observe(control));
+   });
+  };
+  if(typeof ResizeObserver!=='undefined'){
+   resizeObserver=new ResizeObserver(()=>syncDateControls());
+  }
+  const mutationObserver=new MutationObserver(()=>observeCurrentForms());
+  mutationObserver.observe(document.body,{childList:true,subtree:true});
+  window.addEventListener('resize',observeCurrentForms);
+  window.addEventListener('orientationchange',observeCurrentForms);
+  observeCurrentForms();
+  return ()=>{
+   mutationObserver.disconnect();
+   resizeObserver?.disconnect();
+   window.removeEventListener('resize',observeCurrentForms);
+   window.removeEventListener('orientationchange',observeCurrentForms);
+  };
+ },[]);
  async function signIn(e:FormEvent){e.preventDefault();setAuthBusy(true);setAuthError('');try{const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});if(error)throw error;}catch(e){setAuthError((e as Error).message)}finally{setAuthBusy(false)}}
  async function signOut(){await supabase.auth.signOut();}
  if(checkingSession)return <div className="auth-screen"><div className="auth-card"><h1>My Finance</h1><p>Restoring your secure session…</p></div></div>;
