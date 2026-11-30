@@ -1144,3 +1144,38 @@ body,button,input,select,textarea { font-family: inherit; }
 /* The user's font-size preference scales the base text while preserving layout. */
 body { font-size:calc(14px * var(--app-font-scale, 1)); }
 body, button, input, select, textarea { font-family:var(--app-font-family, system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif); }
+
+
+/* Scale every rendered text element consistently with the typography preference. */
+#root [style*="--myfi-base-font-size"] {
+  font-size: calc(var(--myfi-base-font-size) * var(--app-font-scale, 1)) !important;
+}
+
+/* Keep the expenses legend outside the chart SVG so it can wrap within the card. */
+.expense-category-chart { min-width:0; }
+.expense-category-pie { width:100%; min-width:0; }
+.chart-category-legend {
+  width:100%;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  align-items:center;
+  gap:9px 16px;
+  padding:8px 8px 2px;
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+.chart-category-legend-item {
+  min-width:0;
+  max-width:100%;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  color:var(--text-secondary, #697586);
+  font-size:11px;
+  line-height:1.4;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.chart-category-swatch { width:9px;height:9px;flex:0 0 9px;border-radius:2px; }

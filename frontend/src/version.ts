@@ -1,8 +1,16 @@
-export const APP_VERSION = '1.6.2';
+export const APP_VERSION = '1.6.3';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.6.3', title: 'Chart category grouping and typography refinements', changes: [
+    "Updated font-size scaling so existing and dynamically rendered interface text elements respond to the selected size instead of relying only on inherited body text.",
+    "Changed the Expenses by category pie chart to aggregate subcategory transactions into their main parent categories.",
+    "Moved the expense chart category index into a dedicated wrapping legend below the pie chart, keeping labels inside the chart card boundaries.",
+    "Removed the unreliable canvas-width test that incorrectly excluded some installed monospaced font families from the local font selector.",
+    "The installed-font selector now lists all font families returned by the browser's local font permission, including monospaced choices."
+  ]},
+
   { version: '1.6.2', title: 'Sidebar branding and typography controls', changes: [
     "Moved the current application version beneath the My Finance name in the sidebar and removed the duplicate version display from the bottom of the sidebar.",
     "Removed the Release notes button from the top-right of the Settings heading; release history remains accessible through the Application settings card.",
