@@ -1,5 +1,5 @@
 import { FormEvent, Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { ComboBox, Input as AriaInput, ListBox, ListBoxItem, Popover } from 'react-aria-components';
+import { Button as AriaButton, ComboBox, Input as AriaInput, ListBox, ListBoxItem, Popover } from 'react-aria-components';
 import { supabase } from './supabase';
 import { APP_VERSION, RELEASE_NOTES } from './version';
 import { ArrowDown, ArrowUp, Download, LayoutDashboard, Plus, Search, Wallet, RefreshCw, Tags, Trash2, Pencil, X, Info, Settings, LockKeyhole, ShieldCheck, Eye, EyeOff, Activity, CalendarClock, CheckCircle2, RotateCcw, Copy, Bell, Mail, MailOpen, ChevronDown, ChevronUp, GripVertical, MapPin, Moon, Sun, History, Type } from 'lucide-react';
@@ -269,6 +269,8 @@ function TransactionTable({rows,onEdit,onDelete,onDuplicate,highlightedId,groupB
 function Modal({title,children,onClose}:{title:string;children:React.ReactNode;onClose:()=>void}){return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><div className="modal"><div className="modal-heading"><h2>{title}</h2><button className="icon-button" onClick={onClose}><X size={20}/></button></div>{children}</div></div>}
 function CategoryPicker({options,value,onChange,emptyLabel='Uncategorized',placeholder='Search categories…',strictSelection=false,onQueryValidityChange,onSelectionConfirmedChange}:{options:Category[];value:string;onChange:(value:string)=>void;emptyLabel?:string;placeholder?:string;strictSelection?:boolean;onQueryValidityChange?:(invalid:boolean)=>void;onSelectionConfirmedChange?:(confirmed:boolean)=>void}){
  const [query,setQuery]=useState('');
+ const [explicitSelection,setExplicitSelection]=useState(strictSelection&&!!value);
+ const selectionInputRef=useRef<string|null>(null);
  const selected=options.find(c=>String(c.id)===value);
  function categoryLabel(category:Category){
   if(!category.parent_id)return category.name;
@@ -276,7 +278,7 @@ function CategoryPicker({options,value,onChange,emptyLabel='Uncategorized',place
   return `${parent?.name||'Main category'} > ${category.name}`;
  }
  useEffect(()=>{
-  if(selected)setQuery(categoryLabel(selected));
+  if(selected){setQuery(categoryLabel(selected));setExplicitSelection(true);}
  },[selected?.id,options]);
  const matches=options.filter(c=>categoryLabel(c).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())).slice(0,30);
  function choose(key:React.Key|null){
@@ -284,7 +286,9 @@ function CategoryPicker({options,value,onChange,emptyLabel='Uncategorized',place
   const id=String(key);
   if(id==='__uncategorized__'){
    onChange('');
-   setQuery('');
+   selectionInputRef.current=emptyLabel;
+   setQuery(emptyLabel);
+   setExplicitSelection(true);
    onQueryValidityChange?.(false);
    onSelectionConfirmedChange?.(true);
    return;
@@ -292,7 +296,9 @@ function CategoryPicker({options,value,onChange,emptyLabel='Uncategorized',place
   const category=options.find(c=>String(c.id)===id);
   if(!category)return;
   onChange(id);
+  selectionInputRef.current=categoryLabel(category);
   setQuery(categoryLabel(category));
+  setExplicitSelection(true);
   onQueryValidityChange?.(false);
   onSelectionConfirmedChange?.(true);
  }
@@ -302,6 +308,9 @@ function CategoryPicker({options,value,onChange,emptyLabel='Uncategorized',place
   inputValue={query}
   onInputChange={next=>{
    setQuery(next);
+   if(selectionInputRef.current===next){selectionInputRef.current=null;return;}
+   selectionInputRef.current=null;
+   setExplicitSelection(false);
    if(value)onChange('');
    onQueryValidityChange?.(!!next.trim());
    onSelectionConfirmedChange?.(false);
@@ -310,7 +319,8 @@ function CategoryPicker({options,value,onChange,emptyLabel='Uncategorized',place
   allowsEmptyCollection
   menuTrigger="input"
  >
-  <AriaInput className="category-picker-input" placeholder={placeholder} aria-label="Search categories and subcategories" autoComplete="off"/>
+  <AriaInput className="category-picker-input" placeholder={placeholder} aria-label="Search categories and subcategories" autoComplete="off" readOnly={strictSelection&&explicitSelection}/>
+  {strictSelection&&explicitSelection&&<AriaButton className="category-clear" aria-label="Clear selected category" onPress={()=>{onChange('');setQuery('');setExplicitSelection(false);onQueryValidityChange?.(false);onSelectionConfirmedChange?.(false);}}><X size={14}/></AriaButton>}
   <Popover className="category-picker-popover">
    <ListBox className="category-suggestions" aria-label="Matching categories">
     <ListBoxItem id="__uncategorized__" textValue={emptyLabel}>{emptyLabel}</ListBoxItem>
