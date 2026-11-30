@@ -576,3 +576,35 @@ tbody tr.duplicate-highlight, tbody tr.duplicate-highlight:hover { animation: du
 .selection-filter-toggle input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: #416de2; }
 .account-balance-toggle { flex: 0 0 auto; margin-left: -8px; color: #7c8798; }
 .account-balance-toggle:hover { color: #416de2; }
+
+/* Dark theme */
+:root[data-theme="dark"]{color-scheme:dark;background:#111827;color:#e5e7eb}
+:root[data-theme="dark"] body{background:#111827;color:#e5e7eb}
+:root[data-theme="dark"] .sidebar,:root[data-theme="dark"] .panel,:root[data-theme="dark"] .metric-card,:root[data-theme="dark"] .auth-card,:root[data-theme="dark"] .notification-popup,:root[data-theme="dark"] .modal,:root[data-theme="dark"] .dropdown-menu{background:#1f2937;border-color:#374151;color:#e5e7eb}
+:root[data-theme="dark"] .main,:root[data-theme="dark"] .topbar h1,:root[data-theme="dark"] h2,:root[data-theme="dark"] h3,:root[data-theme="dark"] h4{color:#e5e7eb}
+:root[data-theme="dark"] .brand small,:root[data-theme="dark"] .account-name small,:root[data-theme="dark"] .transaction-title small,:root[data-theme="dark"] .eyebrow,:root[data-theme="dark"] .subtle-note,:root[data-theme="dark"] .panel-description,:root[data-theme="dark"] .metric-top{color:#9ca3af}
+:root[data-theme="dark"] .nav{color:#cbd5e1}
+:root[data-theme="dark"] .nav:hover,:root[data-theme="dark"] .nav.active{background:#263b68;color:#a9c0ff}
+:root[data-theme="dark"] .button.secondary,:root[data-theme="dark"] .button.outline,:root[data-theme="dark"] .notification-button,:root[data-theme="dark"] .row-actions button,:root[data-theme="dark"] .text-button{background:#273449;border-color:#475569;color:#e5e7eb}
+:root[data-theme="dark"] input,:root[data-theme="dark"] select,:root[data-theme="dark"] textarea{background:#111827!important;border-color:#4b5563!important;color:#e5e7eb!important;color-scheme:dark}
+:root[data-theme="dark"] input::placeholder,:root[data-theme="dark"] textarea::placeholder{color:#8491a5}
+:root[data-theme="dark"] table{color:#e5e7eb}
+:root[data-theme="dark"] th,:root[data-theme="dark"] td{border-color:#374151}
+:root[data-theme="dark"] th{background:#273449;color:#cbd5e1}
+:root[data-theme="dark"] tr:hover td{background:#263449}
+:root[data-theme="dark"] .notification-item{border-color:#374151}
+:root[data-theme="dark"] .notification-item.read{background:#1f2937}
+:root[data-theme="dark"] .notification-item.unread{background:#263449}
+:root[data-theme="dark"] .tag{background:#334155;color:#e2e8f0}
+:root[data-theme="dark"] .account-icon,:root[data-theme="dark"] .metric-icon,:root[data-theme="dark"] .brand-icon{background:#293b60;color:#a9c0ff}
+:root[data-theme="dark"] .hero{border:1px solid #344563}
+:root[data-theme="dark"] .alert{background:#273449;border-color:#475569;color:#e5e7eb}
+:root[data-theme="dark"] .group-header td{background:#273449;color:#cbd5e1}
+:root[data-theme="dark"] .recharts-default-tooltip{background:#1f2937!important;border:1px solid #475569!important;color:#e5e7eb!important}
+:root[data-theme="dark"] .recharts-cartesian-axis-tick-value,:root[data-theme="dark"] .recharts-legend-item-text{fill:#cbd5e1!important;color:#cbd5e1!important}
+:root[data-theme="dark"] .recharts-cartesian-grid line{stroke:#374151}
+:root[data-theme="dark"] .auth-screen{background:#111827}
+:root[data-theme="dark"] .auth-card p,:root[data-theme="dark"] label{color:#cbd5e1}
+:root[data-theme="dark"] hr{border-color:#374151}
+.theme-toggle{min-width:112px}
+@media(max-width:700px){.theme-toggle{min-width:40px;padding:9px}.theme-toggle span{display:none}}
