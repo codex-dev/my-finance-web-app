@@ -319,7 +319,7 @@ function CategoryPicker({options,value,onChange,emptyLabel='Uncategorized',place
   allowsEmptyCollection
   menuTrigger="input"
  >
-  <AriaInput className="category-picker-input" placeholder={placeholder} aria-label="Search categories and subcategories" autoComplete="off" readOnly={strictSelection&&explicitSelection}/>
+  <AriaInput className="category-picker-input" placeholder={placeholder} aria-label="Search categories and subcategories" autoComplete="off" readOnly={strictSelection&&explicitSelection} onBlur={()=>{if(!explicitSelection){setQuery("");onQueryValidityChange?.(false);onSelectionConfirmedChange?.(false);}}}/>
   {strictSelection&&explicitSelection&&<AriaButton className="category-clear" aria-label="Clear selected category" onPress={()=>{onChange('');setQuery('');setExplicitSelection(false);onQueryValidityChange?.(false);onSelectionConfirmedChange?.(false);}}><X size={14}/></AriaButton>}
   <Popover className="category-picker-popover">
    <ListBox className="category-suggestions" aria-label="Matching categories">
