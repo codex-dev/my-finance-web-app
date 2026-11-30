@@ -1873,3 +1873,97 @@ img, svg, canvas, video { max-width:100%; }
     padding-inline:5px !important; font-size:9px !important;
   }
 }
+
+
+/*
+ * Canonical form-control sizing.
+ * Keep native date/time controls in the same sizing model as text inputs/selects:
+ * the grid item, label and input must all be shrinkable and share one content width.
+ */
+.modal {
+  min-width:0;
+}
+.modal .form {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  width:100%;
+  min-width:0;
+}
+.modal .form > *,
+.modal .form .form-grid,
+.modal .form .form-grid > *,
+.modal .form label {
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+.modal .form input,
+.modal .form select,
+.modal .form textarea {
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  min-inline-size:0;
+  box-sizing:border-box;
+  height:40px;
+  min-height:40px;
+  padding:10px 12px;
+  font:inherit;
+  font-size:12px;
+}
+.modal .form-grid {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.modal .form-grid.date-time-fields {
+  grid-column:1 / -1;
+  width:100%;
+  min-width:0;
+}
+.modal .form-grid.date-time-fields > label {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  width:100%;
+  min-width:0;
+}
+.modal .form-grid.date-time-fields input[type="date"],
+.modal .form-grid.date-time-fields input[type="time"] {
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  min-inline-size:0;
+  inline-size:100%;
+  height:40px;
+  min-height:40px;
+  padding:10px 8px;
+  box-sizing:border-box;
+}
+@media (max-width:680px) and (orientation:portrait) {
+  .modal .form-grid {
+    grid-template-columns:minmax(0,1fr);
+  }
+  .modal .form-grid.date-time-fields {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:12px;
+    margin:0;
+  }
+  .modal .form-grid.date-time-fields > label,
+  .modal .form-grid.date-time-fields > label > input {
+    width:100%;
+    min-width:0;
+    max-width:100%;
+  }
+  .modal .form-grid.date-time-fields input[type="date"],
+  .modal .form-grid.date-time-fields input[type="time"] {
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    min-inline-size:0;
+    inline-size:100%;
+    height:40px;
+    min-height:40px;
+    padding:10px 8px;
+    box-sizing:border-box;
+  }
+}
