@@ -608,3 +608,353 @@ tbody tr.duplicate-highlight, tbody tr.duplicate-highlight:hover { animation: du
 :root[data-theme="dark"] hr{border-color:#374151}
 .theme-toggle{min-width:112px}
 @media(max-width:700px){.theme-toggle{min-width:40px;padding:9px}.theme-toggle span{display:none}}
+
+
+
+/* ==========================================================================
+   Theme system — complete component coverage
+   Keep this block last: it intentionally overrides legacy hard-coded colors
+   above, while retaining semantic colors (income, expense, warning, success).
+   ========================================================================== */
+:root {
+  color-scheme: light;
+  --app-bg: #f5f7fb;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-muted: #f8faff;
+  --surface-soft: #f2f4f8;
+  --surface-hover: #edf2ff;
+  --text: #283348;
+  --text-strong: #172033;
+  --text-secondary: #596579;
+  --text-muted: #8994a5;
+  --border: #e5eaf2;
+  --border-strong: #dce2ea;
+  --control-bg: #ffffff;
+  --control-border: #dfe5ee;
+  --table-heading-bg: #fafbfc;
+  --table-row-hover: #fbfcff;
+  --shadow: 0 10px 30px rgba(15,23,42,.12);
+  --accent-soft: #edf2ff;
+  --accent-text: #365fc9;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --app-bg: #111827;
+  --surface: #1f2937;
+  --surface-raised: #243244;
+  --surface-muted: #1b2736;
+  --surface-soft: #273449;
+  --surface-hover: #33445d;
+  --text: #dbe4f0;
+  --text-strong: #f3f6fb;
+  --text-secondary: #c0cad8;
+  --text-muted: #9aa8ba;
+  --border: #3b4a5e;
+  --border-strong: #526176;
+  --control-bg: #172231;
+  --control-border: #46566b;
+  --table-heading-bg: #263448;
+  --table-row-hover: #29394e;
+  --shadow: 0 12px 32px rgba(0,0,0,.38);
+  --accent-soft: #263b68;
+  --accent-text: #b6c8ff;
+  background: var(--app-bg);
+  color: var(--text);
+}
+
+/* App canvas, navigation, panels and every card-like surface */
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .shell,
+:root[data-theme="dark"] .main,
+:root[data-theme="dark"] .auth-screen { background: var(--app-bg) !important; color: var(--text) !important; }
+:root[data-theme="dark"] .sidebar,
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .metric-card,
+:root[data-theme="dark"] .page-panel,
+:root[data-theme="dark"] .account-card,
+:root[data-theme="dark"] .account-list-row,
+:root[data-theme="dark"] .auth-card,
+:root[data-theme="dark"] .modal,
+:root[data-theme="dark"] .notification-popup,
+:root[data-theme="dark"] .color-picker-popup,
+:root[data-theme="dark"] .tag-suggestions,
+:root[data-theme="dark"] .security-info,
+:root[data-theme="dark"] .password-form,
+:root[data-theme="dark"] .settings-preference,
+:root[data-theme="dark"] .chart-tooltip {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+  box-shadow: var(--shadow);
+}
+:root[data-theme="dark"] .manage-grid .panel,
+:root[data-theme="dark"] .categories-page .manage-grid > .panel { border-color: var(--border) !important; }
+:root[data-theme="dark"] .sidebar { border-right-color: var(--border) !important; border-bottom-color: var(--border) !important; }
+:root[data-theme="dark"] .hero { border-color: #526b98 !important; }
+:root[data-theme="dark"] .hero-art { border-color: #ffffff30; }
+:root[data-theme="dark"] .orb { border-color: #ffffff35; }
+
+/* Default readable text for headings, descriptions, labels and data cells */
+:root[data-theme="dark"] .topbar h1,
+:root[data-theme="dark"] .panel h3,
+:root[data-theme="dark"] .panel-heading h3,
+:root[data-theme="dark"] .modal-heading h2,
+:root[data-theme="dark"] .account-card h3,
+:root[data-theme="dark"] .account-list-title b,
+:root[data-theme="dark"] .account-list-balance,
+:root[data-theme="dark"] .balance-history > b,
+:root[data-theme="dark"] .balance-history-row strong,
+:root[data-theme="dark"] .transaction-title b,
+:root[data-theme="dark"] .metric-card > strong,
+:root[data-theme="dark"] .auth-card h1,
+:root[data-theme="dark"] .security-info h4,
+:root[data-theme="dark"] .password-form h4,
+:root[data-theme="dark"] .selection-summary b,
+:root[data-theme="dark"] .selection-summary,
+:root[data-theme="dark"] .confirmation-content p,
+:root[data-theme="dark"] .chart-tooltip,
+:root[data-theme="dark"] .chart-tooltip b,
+:root[data-theme="dark"] .notification-popup-heading,
+:root[data-theme="dark"] .notification-item,
+:root[data-theme="dark"] .form label,
+:root[data-theme="dark"] .auth-card label,
+:root[data-theme="dark"] .password-form label,
+:root[data-theme="dark"] .table-options label,
+:root[data-theme="dark"] .chart-filter-controls label,
+:root[data-theme="dark"] .color-field-title,
+:root[data-theme="dark"] .color-picker-popup,
+:root[data-theme="dark"] .color-picker-popup label,
+:root[data-theme="dark"] .color-picker-preview,
+:root[data-theme="dark"] .color-rgb-fields > span,
+:root[data-theme="dark"] .color-rgb-fields label,
+:root[data-theme="dark"] .color-hex-field {
+  color: var(--text) !important;
+}
+:root[data-theme="dark"] .eyebrow,
+:root[data-theme="dark"] .brand small,
+:root[data-theme="dark"] .account-name small,
+:root[data-theme="dark"] .transaction-title small,
+:root[data-theme="dark"] .panel-heading p,
+:root[data-theme="dark"] .panel-description,
+:root[data-theme="dark"] .account-card p,
+:root[data-theme="dark"] .account-card small,
+:root[data-theme="dark"] .account-type-label,
+:root[data-theme="dark"] .sidebar-bottom,
+:root[data-theme="dark"] .subtle-note,
+:root[data-theme="dark"] .empty-inline,
+:root[data-theme="dark"] .empty-state p,
+:root[data-theme="dark"] .helper,
+:root[data-theme="dark"] .auth-card p,
+:root[data-theme="dark"] .auth-card small,
+:root[data-theme="dark"] .password-strength small,
+:root[data-theme="dark"] .password-strength small b,
+:root[data-theme="dark"] .table-footer,
+:root[data-theme="dark"] footer,
+:root[data-theme="dark"] .currency-small,
+:root[data-theme="dark"] .chart-footnote,
+:root[data-theme="dark"] .chart-filter-intro,
+:root[data-theme="dark"] .chart-tooltip span,
+:root[data-theme="dark"] .notification-popup-heading span,
+:root[data-theme="dark"] .sort-caption,
+:root[data-theme="dark"] .category-no-results,
+:root[data-theme="dark"] .pending-account-spacer,
+:root[data-theme="dark"] .color-picker-popup .color-hex-field {
+  color: var(--text-muted) !important;
+}
+:root[data-theme="dark"] .sidebar .nav { color: var(--text-secondary) !important; }
+:root[data-theme="dark"] .sidebar .nav:hover,
+:root[data-theme="dark"] .sidebar .nav.active,
+:root[data-theme="dark"] .category-expand-toggle:hover,
+:root[data-theme="dark"] .row-actions button:hover,
+:root[data-theme="dark"] .icon-button:hover,
+:root[data-theme="dark"] .notification-read-toggle:hover,
+:root[data-theme="dark"] .password-toggle:hover,
+:root[data-theme="dark"] .category-clear:hover,
+:root[data-theme="dark"] .sort-direction-toggle:hover {
+  background: var(--surface-hover) !important;
+  color: var(--accent-text) !important;
+}
+:root[data-theme="dark"] .brand b { color: var(--text-strong); }
+:root[data-theme="dark"] .text-button,
+:root[data-theme="dark"] .table-footer a { color: #a9c0ff !important; }
+
+/* Buttons and icon controls: explicitly remove residual white browser/UI fills */
+:root[data-theme="dark"] .button.secondary,
+:root[data-theme="dark"] .button.outline,
+:root[data-theme="dark"] .notification-button,
+:root[data-theme="dark"] .row-actions button,
+:root[data-theme="dark"] .icon-button,
+:root[data-theme="dark"] .password-toggle,
+:root[data-theme="dark"] .category-expand-toggle,
+:root[data-theme="dark"] .category-clear,
+:root[data-theme="dark"] .notification-read-toggle,
+:root[data-theme="dark"] .filter-toggle,
+:root[data-theme="dark"] .sort-chip,
+:root[data-theme="dark"] .sort-direction-toggle,
+:root[data-theme="dark"] .selection-clear-button {
+  background: var(--surface-soft) !important;
+  border-color: var(--border-strong) !important;
+  color: var(--text-secondary) !important;
+}
+:root[data-theme="dark"] .nav,
+:root[data-theme="dark"] .text-button,
+:root[data-theme="dark"] .row-actions button,
+:root[data-theme="dark"] .icon-button,
+:root[data-theme="dark"] .password-toggle,
+:root[data-theme="dark"] .category-expand-toggle,
+:root[data-theme="dark"] .category-clear,
+:root[data-theme="dark"] .notification-read-toggle { background: transparent !important; }
+:root[data-theme="dark"] .button.primary { background: #416de2 !important; color: #fff !important; border-color: #416de2 !important; }
+:root[data-theme="dark"] .button.primary:hover { background: #5279e8 !important; }
+:root[data-theme="dark"] .button.danger-confirm { background: #c9473d !important; color: #fff !important; border-color: #e06b61 !important; }
+:root[data-theme="dark"] .button.pending-done { background: #173c32 !important; color: #8fe0bd !important; border-color: #286b55 !important; }
+:root[data-theme="dark"] .button.pending-undo { background: #482b2d !important; color: #ffaaa2 !important; border-color: #80504e !important; }
+:root[data-theme="dark"] .selection-clear-button { color: #ffaaa2 !important; border-color: #a95d58 !important; }
+:root[data-theme="dark"] .button:disabled { opacity: .42; }
+:root[data-theme="dark"] .theme-toggle { background: var(--surface-soft) !important; color: var(--text) !important; }
+:root[data-theme="dark"] .notification-count { border-color: var(--surface) !important; color: #fff !important; }
+
+/* Form controls, search fields, selects, dropdown options and focus rings */
+:root[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  background: var(--control-bg) !important;
+  border-color: var(--control-border) !important;
+  color: var(--text) !important;
+  caret-color: var(--text-strong);
+  color-scheme: dark;
+}
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder { color: #8796aa !important; opacity: 1; }
+:root[data-theme="dark"] select option { background: var(--control-bg); color: var(--text); }
+:root[data-theme="dark"] input:focus,
+:root[data-theme="dark"] select:focus,
+:root[data-theme="dark"] textarea:focus { border-color: #7896ef !important; box-shadow: 0 0 0 3px rgba(65,109,226,.22) !important; }
+:root[data-theme="dark"] input[type="checkbox"],
+:root[data-theme="dark"] input[type="radio"] { accent-color: #7896ef; }
+:root[data-theme="dark"] input[type="color"] { color-scheme: dark; }
+:root[data-theme="dark"] .searchbar,
+:root[data-theme="dark"] .manager-search,
+:root[data-theme="dark"] .range-filters,
+:root[data-theme="dark"] .table-options,
+:root[data-theme="dark"] .chart-filters,
+:root[data-theme="dark"] .chart-filter-controls,
+:root[data-theme="dark"] .segmented {
+  background: var(--surface-muted) !important;
+  border-color: var(--border) !important;
+  color: var(--text-secondary) !important;
+}
+:root[data-theme="dark"] .searchbar input,
+:root[data-theme="dark"] .manager-search input { background: transparent !important; border-color: transparent !important; }
+:root[data-theme="dark"] .segmented button { background: transparent !important; color: var(--text-secondary) !important; }
+:root[data-theme="dark"] .segmented button.selected { background: #3a4b63 !important; color: var(--text-strong) !important; box-shadow: 0 1px 4px rgba(0,0,0,.3) !important; }
+:root[data-theme="dark"] .segmented button.selected.income { color: #8fe0bd !important; }
+:root[data-theme="dark"] .segmented button.selected.expense { color: #ffaaa2 !important; }
+:root[data-theme="dark"] .segmented button.selected.transfer { color: #c6baff !important; }
+
+/* Tables, sticky headers, row separators and grouped records */
+:root[data-theme="dark"] table { color: var(--text-secondary) !important; }
+:root[data-theme="dark"] th,
+:root[data-theme="dark"] .transactions-page .table-wrap thead th {
+  background: var(--table-heading-bg) !important;
+  color: #b8c5d7 !important;
+  border-color: var(--border) !important;
+  box-shadow: 0 1px 0 var(--border) !important;
+}
+:root[data-theme="dark"] td { color: var(--text-secondary) !important; border-color: var(--border) !important; }
+:root[data-theme="dark"] tbody tr,
+:root[data-theme="dark"] tbody tr:hover { background: transparent !important; }
+:root[data-theme="dark"] tbody tr:hover td { background: var(--table-row-hover) !important; }
+:root[data-theme="dark"] .transactions-page > .table-wrap,
+:root[data-theme="dark"] .pending-page .table-wrap { border-color: var(--border) !important; }
+:root[data-theme="dark"] .group-header td { background: #30415b !important; color: #c9d7f2 !important; }
+:root[data-theme="dark"] .record-id { background: #263b68 !important; border-color: #405b91 !important; color: #c3d2ff !important; }
+:root[data-theme="dark"] .count-pill { background: #334155 !important; color: #d4deeb !important; }
+:root[data-theme="dark"] .tag { background: #334155 !important; color: #e2e8f0 !important; }
+
+/* Account, category, tag, pending and transaction sub-components */
+:root[data-theme="dark"] .account-row,
+:root[data-theme="dark"] .simple-row,
+:root[data-theme="dark"] .balance-history-row,
+:root[data-theme="dark"] .notification-item,
+:root[data-theme="dark"] .notification-popup-heading { border-color: var(--border) !important; }
+:root[data-theme="dark"] .account-list-row:hover { background: var(--surface-hover) !important; border-color: var(--border-strong) !important; }
+:root[data-theme="dark"] .account-drag-handle,
+:root[data-theme="dark"] .transaction-location,
+:root[data-theme="dark"] .category-expand-toggle,
+:root[data-theme="dark"] .account-balance-toggle { color: var(--text-muted) !important; }
+:root[data-theme="dark"] .account-icon,
+:root[data-theme="dark"] .metric-icon,
+:root[data-theme="dark"] .brand-icon,
+:root[data-theme="dark"] .auth-mark,
+:root[data-theme="dark"] .empty-icon { background: #293b60 !important; color: #b6c8ff !important; }
+:root[data-theme="dark"] .pill { background: #293b60 !important; color: #c3d2ff !important; }
+:root[data-theme="dark"] .tag-suggestions { background: var(--surface) !important; border-color: var(--border) !important; }
+:root[data-theme="dark"] .tag-suggestions button { background: transparent !important; color: var(--text) !important; }
+:root[data-theme="dark"] .tag-suggestions button:hover { background: var(--surface-hover) !important; color: var(--accent-text) !important; }
+:root[data-theme="dark"] .sort-chip { background: var(--surface-soft) !important; color: var(--text-secondary) !important; border-color: var(--border-strong) !important; }
+:root[data-theme="dark"] .sort-chip.active { background: #263b68 !important; border-color: #526da9 !important; color: #c3d2ff !important; }
+:root[data-theme="dark"] .category-no-results { color: var(--text-muted) !important; }
+:root[data-theme="dark"] .color-picker-popup { background: var(--surface) !important; color: var(--text) !important; border-color: var(--border-strong) !important; }
+:root[data-theme="dark"] .color-picker-popup .hex-color-input,
+:root[data-theme="dark"] .color-picker-popup .color-rgb-fields input { background: var(--control-bg) !important; color: var(--text) !important; border-color: var(--control-border) !important; }
+:root[data-theme="dark"] .color-picker-preview { border-top-color: var(--border) !important; }
+:root[data-theme="dark"] .color-picker-preview code { color: var(--text) !important; }
+:root[data-theme="dark"] .square-color-picker { border-color: var(--border-strong) !important; }
+:root[data-theme="dark"] .category-clear { color: var(--text-muted) !important; }
+:root[data-theme="dark"] .password-toggle { color: var(--text-muted) !important; }
+:root[data-theme="dark"] .password-strength-track span { background: #3b4a5e; }
+:root[data-theme="dark"] .balance-history-row small { color: var(--text-muted) !important; }
+
+/* Notifications, dialogs, alerts and security panels */
+:root[data-theme="dark"] .notification-item.unread { background: #29394e !important; color: var(--text-strong) !important; }
+:root[data-theme="dark"] .notification-item.read { background: var(--surface) !important; color: var(--text-secondary) !important; }
+:root[data-theme="dark"] .notification-read-toggle { color: var(--text-muted) !important; }
+:root[data-theme="dark"] .modal-backdrop { background: rgba(3,8,18,.78) !important; }
+:root[data-theme="dark"] .auth-note { background: #45391f !important; color: #f5d58a !important; }
+:root[data-theme="dark"] .security-info { background: var(--surface-muted) !important; color: var(--text-secondary) !important; }
+:root[data-theme="dark"] .security-info > svg { color: #a9c0ff !important; }
+:root[data-theme="dark"] .alert.success,
+:root[data-theme="dark"] .main > .alert.success { background: #173c32 !important; color: #9be5c2 !important; border-color: #286b55 !important; }
+:root[data-theme="dark"] .alert.error,
+:root[data-theme="dark"] .main > .alert.error { background: #482b2d !important; color: #ffaaa2 !important; border-color: #80504e !important; }
+:root[data-theme="dark"] .pending-kind-label.income { background: #173c32 !important; color: #9be5c2 !important; }
+:root[data-theme="dark"] .pending-kind-label.expense { background: #482b2d !important; color: #ffaaa2 !important; }
+:root[data-theme="dark"] .pending-kind-label.transfer { background: #342b53 !important; color: #c6baff !important; }
+:root[data-theme="dark"] .danger-button { color: #ffaaa2 !important; }
+:root[data-theme="dark"] .form-error { color: #ffaaa2 !important; }
+
+/* Preserve meaning-based financial colors and user-selected category colors */
+:root[data-theme="dark"] .amount.income,
+:root[data-theme="dark"] .metric-plus,
+:root[data-theme="dark"] .selection-summary .positive-total,
+:root[data-theme="dark"] .pending-completed,
+:root[data-theme="dark"] .pending-completed span { color: #65d6a6 !important; }
+:root[data-theme="dark"] .amount.expense,
+:root[data-theme="dark"] .metric-minus,
+:root[data-theme="dark"] .selection-summary .negative-total { color: #ff9288 !important; }
+:root[data-theme="dark"] .amount.transfer { color: #c0b2ff !important; }
+:root[data-theme="dark"] .local-label { color: #65d6a6 !important; }
+:root[data-theme="dark"] .transaction-dot,
+:root[data-theme="dark"] .transaction-dot.income,
+:root[data-theme="dark"] .transaction-dot.transfer { border-color: transparent; }
+
+/* Recharts SVG text/grid and custom tooltip */
+:root[data-theme="dark"] .recharts-cartesian-axis-tick-value,
+:root[data-theme="dark"] .recharts-legend-item-text { fill: #c0cad8 !important; color: #c0cad8 !important; }
+:root[data-theme="dark"] .recharts-cartesian-grid line { stroke: #3b4a5e !important; }
+:root[data-theme="dark"] .recharts-default-tooltip,
+:root[data-theme="dark"] .chart-tooltip { background: var(--surface) !important; border-color: var(--border-strong) !important; color: var(--text) !important; }
+
+/* Borders and outlines that were previously hard-coded as near-white */
+:root[data-theme="dark"] hr,
+:root[data-theme="dark"] .database-actions { border-color: var(--border) !important; }
+:root[data-theme="dark"] .account-list-row,
+:root[data-theme="dark"] .notification-button,
+:root[data-theme="dark"] .button.secondary,
+:root[data-theme="dark"] .button.outline,
+:root[data-theme="dark"] .filter-toggle,
+:root[data-theme="dark"] .sort-chip,
+:root[data-theme="dark"] .sort-direction-toggle { border-color: var(--border-strong) !important; }
+:root[data-theme="dark"] :focus-visible { outline-color: #89a5ff; }
