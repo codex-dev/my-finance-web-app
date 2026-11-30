@@ -958,3 +958,69 @@ tbody tr.duplicate-highlight, tbody tr.duplicate-highlight:hover { animation: du
 :root[data-theme="dark"] .sort-chip,
 :root[data-theme="dark"] .sort-direction-toggle { border-color: var(--border-strong) !important; }
 :root[data-theme="dark"] :focus-visible { outline-color: #89a5ff; }
+
+
+/* Category manager text: keep user-selected category colors readable on dark surfaces. */
+:root[data-theme="dark"] .categories-page .category-parent-name,
+:root[data-theme="dark"] .categories-page .subcategory-name {
+  color: #e7edf7 !important;
+}
+:root[data-theme="dark"] .categories-page .category-parent-name .subcategory-count {
+  color: #aab7ca !important;
+}
+
+/* Search controls use one continuous surface; the editable input stays transparent. */
+.searchbar {
+  background: #fff;
+}
+.searchbar > input,
+.searchbar input {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: 0;
+}
+:root[data-theme="dark"] .searchbar {
+  background: var(--surface-muted) !important;
+  border-color: var(--border) !important;
+}
+:root[data-theme="dark"] .searchbar > input,
+:root[data-theme="dark"] .searchbar input {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+}
+:root[data-theme="dark"] .searchbar input::placeholder {
+  color: var(--text-muted) !important;
+}
+
+/* Settings, release notes and typography preferences */
+:root[data-theme="dark"] .settings-page { color: var(--text); }
+.settings-heading { display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px; }
+.settings-heading h3 { margin:0 0 6px; }
+.settings-heading .panel-description { margin:0; }
+.release-notes-button { flex-shrink:0; }
+.settings-preference { display:flex;align-items:center;justify-content:space-between;gap:24px;padding:18px 20px;border:1px solid var(--border);border-radius:12px;background:var(--surface); }
+.settings-preference-copy { min-width:0; }
+.settings-preference-title { display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;color:var(--text-strong); }
+.settings-preference-copy p { margin:7px 0 0;color:var(--text-secondary);font-size:11px;line-height:1.55; }
+.settings-preference select { width:min(240px,45%);min-width:180px;padding:10px 12px;border:1px solid var(--control-border);border-radius:8px;background:var(--control-bg);color:var(--text);font:inherit;font-size:12px; }
+:root[data-theme="dark"] .settings-preference { background:var(--surface);border-color:var(--border); }
+.release-notes-body { max-height:min(65vh,620px);overflow-y:auto;padding:0 5px 3px 0;overscroll-behavior:contain; }
+.release-note { padding:15px 2px;border-bottom:1px solid var(--border); }
+.release-note:first-child { padding-top:0; }
+.release-note:last-child { border-bottom:0;padding-bottom:0; }
+.release-note-heading { display:flex;align-items:baseline;gap:10px;flex-wrap:wrap; }
+.release-note-heading strong { color:var(--accent-text);font-size:14px;letter-spacing:.2px; }
+.release-note-heading span { color:var(--text-strong);font-size:12px;font-weight:700; }
+.release-note ul { margin:9px 0 0;padding-left:19px;color:var(--text-secondary);font-size:11px;line-height:1.7; }
+.release-note li+li { margin-top:3px; }
+:root[data-theme="dark"] .release-note { border-color:var(--border); }
+:root[data-theme="dark"] .release-note-heading span { color:var(--text-strong); }
+.sidebar-bottom { display:flex;justify-content:flex-start;align-items:center;padding-top:18px;margin-top:auto;font-size:10px;letter-spacing:.2px; }
+@media(max-width:720px) {
+ .settings-heading { align-items:center; }
+ .settings-preference { align-items:flex-start;flex-direction:column;gap:14px; }
+ .settings-preference select { width:100%;min-width:0; }
+}
