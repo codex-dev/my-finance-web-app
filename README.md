@@ -4,7 +4,7 @@ A personal finance tracker built to manage accounts, income, expenses, transfers
 
 The project can be run locally in a browser, deployed as a web application, or packaged as a Windows desktop executable.
 
-> **Current application version:** 1.6.3
+> **Current application version:** 1.6.4
 
 ## Contents
 
@@ -28,6 +28,7 @@ The project can be run locally in a browser, deployed as a web application, or p
 - Set opening balances and arrange accounts in a preferred order.
 - Calculate balances from opening balances, income, expenses and transfers.
 - Hide or reveal individual account balances in the interface.
+- Show an indicative LKR equivalent alongside foreign-currency balances and other read-only amounts.
 - Keep investment accounts separate from the regular income/expense account selectors.
 
 ### Transactions and transfers
@@ -53,11 +54,13 @@ The project can be run locally in a browser, deployed as a web application, or p
 - Review account balances and financial activity.
 - View income and expense summaries and charts.
 - Filter chart data by the available reporting controls, including date range, currency and account where applicable.
+- Show indicative LKR equivalents in chart totals and tooltips when the selected reporting currency is foreign.
 
 ### Personalization and installation
 - Switch between light and dark themes; the selection is saved on the device.
-- Choose a preferred application font from the Settings page, including popular monospaced typefaces.
+- Choose a preferred application font from a curated set of free monospaced typefaces, with font family and size preferences saved on the device.
 - View the current application version and detailed release notes in the app.
+- Editable amount fields retain their original currency; LKR equivalents are only shown in read-only displays.
 - Install the web app as a standalone Progressive Web App (PWA) in supported browsers.
 
 ## Technology stack
