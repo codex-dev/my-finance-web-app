@@ -1577,3 +1577,106 @@ img, svg, canvas, video { max-width:100%; }
   .pending-page .pending-actions-heading,
   .pending-page .pending-actions-cell { width:112px; min-width:112px; }
 }
+
+
+/* Follow-up mobile portrait refinements (Dec 2026). */
+.categories-page,
+.categories-page .manage-grid,
+.categories-page .manage-grid > .panel,
+.categories-page .category-options-row,
+.categories-page .tag-editor-form,
+.categories-page .color-field,
+.color-picker-popover { overflow:visible !important; }
+.categories-page .manage-grid > .panel { position:relative; }
+.color-picker-popover { position:relative; display:inline-block; vertical-align:middle; z-index:2; }
+.color-picker-popover[open] { z-index:10000; }
+.color-picker-popover > summary { display:block; list-style:none; }
+.color-picker-popover > summary::-webkit-details-marker { display:none; }
+.color-picker-popup {
+  position:absolute; top:calc(100% + 8px); left:0; right:auto; z-index:10001;
+  display:grid; gap:12px; width:min(280px,calc(100vw - 28px)); min-width:0;
+  max-width:calc(100vw - 28px); box-sizing:border-box;
+}
+
+/* Keep category color selection and Clear/Add controls on one row. */
+.categories-page .category-options-row { grid-template-columns:minmax(0,1fr) auto; align-items:center; }
+.categories-page .category-options-row .category-type-field { grid-column:1/-1; }
+.categories-page .category-options-row .color-field { flex-direction:row; align-items:center; gap:9px; }
+.categories-page .category-options-row .manager-form-actions {
+  grid-column:auto; justify-content:flex-end; align-self:center; white-space:nowrap;
+}
+.categories-page .tag-editor-form { grid-template-columns:minmax(0,1fr) auto auto; align-items:end; }
+.categories-page .tag-editor-form > label:first-child { grid-column:1/-1; }
+.categories-page .tag-editor-form .color-field { flex-direction:row; align-items:center; gap:8px; }
+.categories-page .tag-editor-form .manager-form-actions { grid-column:auto; align-self:center; white-space:nowrap; }
+
+/* Native date/time inputs must be allowed to shrink inside mobile grid cells. */
+@media (max-width:680px) and (orientation:portrait) {
+  .modal .date-time-fields,
+  .modal .form-grid.date-time-fields {
+    display:grid; grid-template-columns:minmax(0,1fr); width:100%; gap:10px;
+  }
+  .modal .date-time-fields > label,
+  .chart-filter-controls > label { min-width:0; width:100%; max-width:100%; }
+  .modal .date-time-fields input[type="date"],
+  .modal .date-time-fields input[type="time"],
+  .chart-filter-controls input[type="date"] {
+    display:block; box-sizing:border-box; width:100%; min-width:0; max-width:100%;
+    padding-left:5px; padding-right:5px; font-size:12px;
+  }
+  .range-filters {
+    display:grid; grid-template-columns:minmax(0,1fr); width:100%; box-sizing:border-box;
+  }
+  .range-filters label, .range-filters input {
+    min-width:0; width:100%; max-width:100%; box-sizing:border-box;
+  }
+
+  /* Keep chart preset buttons compact and together on one line. */
+  .chart-filter-controls {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; width:100%;
+  }
+  .chart-filter-controls > label { min-width:0; }
+  .chart-filter-controls .chart-presets {
+    grid-column:1/-1; display:flex; flex-wrap:nowrap; align-items:center;
+    gap:5px; min-width:0; width:100%;
+  }
+  .chart-filter-controls .chart-presets .button {
+    flex:1 1 0; width:auto; min-width:0; min-height:34px;
+    padding:7px 4px; font-size:10px; line-height:1.15; white-space:nowrap;
+  }
+
+  .categories-page .category-options-row {
+    grid-template-columns:minmax(0,1fr) auto; gap:8px;
+  }
+  .categories-page .category-options-row .category-type-field { grid-column:1/-1; }
+  .categories-page .category-options-row .color-field {
+    grid-column:1; flex-direction:row; align-items:center; gap:7px; white-space:nowrap;
+  }
+  .categories-page .category-options-row .manager-form-actions {
+    grid-column:2; display:flex; flex-wrap:nowrap; gap:5px;
+  }
+  .categories-page .category-options-row .compact-action { min-height:34px; padding:7px 9px; }
+
+  .categories-page .tag-editor-form { grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+  .categories-page .tag-editor-form > label:first-child { grid-column:1/-1; }
+  .categories-page .tag-editor-form .color-field {
+    grid-column:1; flex-direction:row; align-items:center; gap:7px; white-space:nowrap;
+  }
+  .categories-page .tag-editor-form .manager-form-actions {
+    grid-column:2; display:flex; flex-wrap:nowrap; gap:5px;
+  }
+
+  /* Open directly beside the swatch, above it on short phone screens. */
+  .color-picker-popup {
+    top:auto; bottom:calc(100% + 8px); left:0; right:auto;
+    width:min(280px,calc(100vw - 28px)); min-width:0;
+  }
+  .categories-page .tag-editor-form .color-picker-popup { left:auto; right:0; }
+}
+
+/* Compact icon-only theme control. */
+.theme-toggle {
+  display:inline-grid !important; place-items:center; flex:0 0 38px;
+  width:38px; min-width:38px !important; height:38px; padding:0 !important; gap:0;
+}
+.theme-toggle > span { display:none !important; }
