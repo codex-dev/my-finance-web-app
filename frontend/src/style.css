@@ -1450,3 +1450,128 @@ img, svg, canvas, video { max-width:100%; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
 }
+
+
+/* Mobile portrait refinements: prevent form-control collisions and improve table actions. */
+@media (max-width: 680px) {
+  .modal .form,
+  .modal .form-grid,
+  .modal .form-grid > label,
+  .modal .date-time-fields,
+  .chart-filter-controls,
+  .chart-filter-controls > label {
+    min-width:0;
+    max-width:100%;
+  }
+  .modal .form-grid > label,
+  .chart-filter-controls > label {
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+  }
+  .modal .form input,
+  .modal .form select,
+  .modal .form textarea,
+  .chart-filter-controls input,
+  .chart-filter-controls select {
+    display:block;
+    box-sizing:border-box;
+    width:100%;
+    min-width:0;
+    max-width:100%;
+  }
+  .modal .date-time-fields {
+    grid-template-columns:minmax(0,1fr);
+    gap:11px;
+  }
+  .chart-filter-controls {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:end;
+    gap:10px;
+  }
+  .chart-filter-controls > label { min-width:0; }
+  .chart-filter-controls .chart-presets { grid-column:1/-1; }
+  .chart-filter-controls .chart-presets .button { min-width:0; white-space:normal; }
+
+  /* Keep row actions comfortably tappable while retaining the table's own scroll area. */
+  .pending-page table { min-width:920px; }
+  .pending-page .pending-actions-heading,
+  .pending-page .pending-actions-cell { width:112px; min-width:112px; }
+  .pending-page .pending-actions-cell .row-actions {
+    display:flex;
+    flex-wrap:nowrap;
+    justify-content:flex-start;
+    align-items:center;
+    gap:7px;
+    min-width:104px;
+  }
+  .pending-page .pending-actions-cell .row-actions button,
+  .transactions-page .table-wrap .row-actions button {
+    display:grid;
+    place-items:center;
+    flex:0 0 34px;
+    width:34px;
+    height:34px;
+    min-width:34px;
+    min-height:34px;
+    padding:0;
+    border:1px solid var(--border,#e3e8f0);
+    background:var(--surface,#fff);
+    color:var(--text-muted,#64748b);
+    border-radius:8px;
+    touch-action:manipulation;
+  }
+  .pending-page .pending-actions-cell .row-actions svg,
+  .transactions-page .table-wrap .row-actions svg {
+    display:block;
+    width:16px;
+    height:16px;
+    flex:none;
+    visibility:visible;
+    opacity:1;
+  }
+}
+
+@media (max-width: 680px) and (orientation: portrait) {
+  .categories-page .manage-tabs {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:4px;
+    padding:4px;
+    margin:0 0 12px;
+    border:1px solid var(--border,#e3e8f0);
+    border-radius:10px;
+    background:var(--surface-muted,#f5f7fb);
+  }
+  .categories-page .manage-tabs button {
+    min-width:0;
+    min-height:40px;
+    padding:9px 12px;
+    border:0;
+    border-radius:7px;
+    background:transparent;
+    color:var(--text-muted,#64748b);
+    font:inherit;
+    font-size:13px;
+    font-weight:650;
+    cursor:pointer;
+  }
+  .categories-page .manage-tabs button.active {
+    background:var(--surface,#fff);
+    color:var(--primary,#416de2);
+    box-shadow:0 1px 4px rgba(15,23,42,.12);
+  }
+  .categories-page .manage-grid { display:flex; flex-direction:column; gap:0; }
+  .categories-page .manage-grid > .category-manager-panel,
+  .categories-page .manage-grid > .tag-manager-panel { display:none; width:100%; }
+  .categories-page .manage-grid > .category-manager-panel.active,
+  .categories-page .manage-grid > .tag-manager-panel.active { display:block; }
+  .categories-page .manage-grid > .panel { max-width:100%; }
+}
+
+@media (max-width: 390px) and (orientation: portrait) {
+  .chart-filter-controls { grid-template-columns:minmax(0,1fr); }
+  .chart-filter-controls .chart-presets { grid-column:auto; }
+  .pending-page .pending-actions-heading,
+  .pending-page .pending-actions-cell { width:112px; min-width:112px; }
+}
