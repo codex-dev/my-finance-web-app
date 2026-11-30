@@ -570,6 +570,8 @@ tbody tr.duplicate-highlight, tbody tr.duplicate-highlight:hover { animation: du
 .selection-summary strong { font-size: 11px; font-weight: 800; }
 .selection-summary .positive-total { color: #22966d; }
 .selection-summary .negative-total { color: #d56a59; }
+.selection-summary .selection-clear-button { padding: 3px 8px; border: 1px solid #d56a59; border-radius: 5px; background: transparent; color: #c84f43; font: inherit; font-size: 11px; line-height: 1.35; cursor: pointer; }
+.selection-summary .selection-clear-button:hover { background: rgba(213, 106, 89, 0.08); }
 .table-options .selection-filter-toggle { display: flex; flex-direction: row; align-items: center; gap: 7px; min-height: 35px; white-space: nowrap; }
 .selection-filter-toggle input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: #416de2; }
 .account-balance-toggle { flex: 0 0 auto; margin-left: -8px; color: #7c8798; }
