@@ -877,7 +877,6 @@ tbody tr.duplicate-highlight, tbody tr.duplicate-highlight:hover { animation: du
 :root[data-theme="dark"] .group-header td { background: #30415b !important; color: #c9d7f2 !important; }
 :root[data-theme="dark"] .record-id { background: #263b68 !important; border-color: #405b91 !important; color: #c3d2ff !important; }
 :root[data-theme="dark"] .count-pill { background: #334155 !important; color: #d4deeb !important; }
-:root[data-theme="dark"] .tag { background: #334155 !important; color: #e2e8f0 !important; }
 
 /* Account, category, tag, pending and transaction sub-components */
 :root[data-theme="dark"] .account-row,
@@ -1036,12 +1035,8 @@ tbody tr.duplicate-highlight, tbody tr.duplicate-highlight:hover { animation: du
 body,button,input,select,textarea { font-family: inherit; }
 
 
-/* Transaction category labels use the dark-theme foreground rather than
-   category-manager colours, which may be too dark against a dark table. */
-:root[data-theme="dark"] .transactions-page .transaction-category-label,
-:root[data-theme="dark"] .transaction-category-label {
-  color: #e7edf7 !important;
-}
+/* Category font colours and saved tag background colours are user-selected
+   values supplied inline by the transaction data. Do not override them in dark mode. */
 
 /* Settings are arranged as equal preference cards in a responsive 3-column grid. */
 .settings-search {
