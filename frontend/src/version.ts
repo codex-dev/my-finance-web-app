@@ -1,8 +1,12 @@
-export const APP_VERSION = '1.6.4';
+export const APP_VERSION = '1.6.5';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.6.5', title: 'Dashboard category chart and mobile layout', changes: [
+    "Updated the dashboard spending pie chart to combine subcategory expenses under their main parent categories before ranking the top eight categories.",
+    "Improved the category legend for narrow portrait mobile screens with a responsive two-column layout and wrapping labels that stay within the chart panel."
+  ]},
   { version: '1.6.4', title: 'LKR equivalents and typography preferences', changes: [
     "Added supplementary LKR equivalents beside foreign-currency amounts in read-only views, including accounts, transactions, pending records, selection summaries and chart values.",
     "Kept all editable amount fields in their original account or transaction currency.",

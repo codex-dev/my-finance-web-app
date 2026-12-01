@@ -4,7 +4,7 @@ A personal finance tracker built to manage accounts, income, expenses, transfers
 
 The project can be run locally in a browser, deployed as a web application, or packaged as a Windows desktop executable.
 
-> **Current application version:** 1.6.4
+> **Current application version:** 1.6.5
 
 ## Contents
 
@@ -52,7 +52,8 @@ The project can be run locally in a browser, deployed as a web application, or p
 
 ### Dashboard and reports
 - Review account balances and financial activity.
-- View income and expense summaries and charts.
+- View income and expense summaries and charts, including a dashboard spending pie chart that groups subcategory expenses under their main categories.
+- Use the responsive category legend, which wraps long labels to fit narrow mobile screens.
 - Filter chart data by the available reporting controls, including date range, currency and account where applicable.
 - Show indicative LKR equivalents in chart totals and tooltips when the selected reporting currency is foreign.
 
@@ -336,6 +337,13 @@ The current application version is maintained in both:
 - `frontend/src/version.ts` — version shown in the UI and the release history displayed in Settings.
 
 When preparing a release, update both version values and add the release notes to the top of `RELEASE_NOTES` in descending version order. Keep the release notes specific and user-facing.
+
+### Recent release history
+
+**1.6.5 — Dashboard category chart and mobile layout**
+- The dashboard spending pie chart now combines subcategory expenses under their main parent categories before displaying the top eight categories.
+- The category legend uses a responsive two-column layout and wraps long labels to stay within the chart panel on narrow portrait screens.
+
 
 ---
 
