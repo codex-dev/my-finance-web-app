@@ -2337,3 +2337,45 @@ img, svg, canvas, video { max-width:100%; }
     flex-basis:100%;
   }
 }
+
+
+/* Match the top edges of Category Name and Tag Name, and both search bars. */
+@media (min-width:761px) {
+  .categories-page .category-editor-form,
+  .categories-page .tag-editor-form {
+    min-height:0 !important;
+    height:114px;
+    align-content:start !important;
+    padding-top:0 !important;
+    margin-top:0 !important;
+  }
+  .categories-page .category-editor-form .category-name-parent-row,
+  .categories-page .tag-editor-form > label:first-child {
+    align-self:start !important;
+    margin-top:0 !important;
+  }
+  .categories-page .tag-editor-form > label:first-child {
+    grid-row:1;
+  }
+  .categories-page .tag-editor-form > .color-field,
+  .categories-page .tag-editor-form .manager-form-actions {
+    align-self:end !important;
+  }
+  .categories-page .category-editor-form + .manager-search,
+  .categories-page .tag-editor-form + .tag-search-row {
+    margin-top:0 !important;
+    padding-top:0 !important;
+  }
+  .categories-page .category-editor-form + .manager-search,
+  .categories-page .tag-editor-form + .tag-search-row .manager-search {
+    margin-top:0 !important;
+  }
+  .categories-page .category-editor-form + .manager-search {
+    height:36px;
+    min-height:36px;
+  }
+  .categories-page .tag-editor-form + .tag-search-row {
+    min-height:36px;
+    height:36px;
+  }
+}
