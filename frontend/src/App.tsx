@@ -1,5 +1,5 @@
 import { FormEvent, Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { Button as AriaButton, ComboBox, DateField, DateInput, DateSegment, Input as AriaInput, ListBox, ListBoxItem, Popover, TimeField } from 'react-aria-components';
+import { Button as AriaButton, ComboBox, DateField, DateInput, DateSegment, Input as AriaInput, ListBox, ListBoxItem, Popover, TimeField, TimeInput } from 'react-aria-components';
 import { parseDate, parseTime } from '@internationalized/date';
 import { supabase } from './supabase';
 import { APP_VERSION, RELEASE_NOTES } from './version';
@@ -196,7 +196,7 @@ function DateTimeField({label,value,onChange,kind}:{label:string;value:string;on
  if(kind==='date'){
   return <label className="aria-date-time-control">{label}<DateField aria-label={label} className="aria-date-field" value={value?parseDate(value):null} onChange={next=>onChange(next?.toString()||'')} isRequired shouldForceLeadingZeros><DateInput className="aria-date-input">{segment=><DateSegment className="aria-date-segment" segment={segment}/>}</DateInput></DateField></label>;
  }
- return <label className="aria-date-time-control">{label}<TimeField aria-label={label} className="aria-date-field" value={value?parseTime(value):null} onChange={next=>onChange(next?.toString().slice(0,5)||'')} isRequired hourCycle={24} shouldForceLeadingZeros><DateInput className="aria-date-input">{segment=><DateSegment className="aria-date-segment" segment={segment}/>}</DateInput></TimeField></label>;
+ return <label className="aria-date-time-control">{label}<TimeField aria-label={label} className="aria-date-field" value={value?parseTime(value):null} onChange={next=>onChange(next?.toString().slice(0,5)||'')} isRequired hourCycle={24} shouldForceLeadingZeros><TimeInput className="aria-date-input">{segment=><DateSegment className="aria-date-segment" segment={segment}/>}</TimeInput></TimeField></label>;
 }
 function Modal({title,children,onClose}:{title:string;children:React.ReactNode;onClose:()=>void}){return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose()}}><div className="modal"><div className="modal-heading"><h2>{title}</h2><button className="icon-button" onClick={onClose}><X size={20}/></button></div>{children}</div></div>}
 function CategoryPicker({options,value,onChange,emptyLabel='Uncategorized',placeholder='Search categories…',strictSelection=false,onQueryValidityChange,onSelectionConfirmedChange}:{options:Category[];value:string;onChange:(value:string)=>void;emptyLabel?:string;placeholder?:string;strictSelection?:boolean;onQueryValidityChange?:(invalid:boolean)=>void;onSelectionConfirmedChange?:(confirmed:boolean)=>void}){
