@@ -1974,3 +1974,33 @@ img, svg, canvas, video { max-width:100%; }
     box-sizing:border-box;
   }
 }
+
+/* Keep React Aria date fields consistent in chart and transaction filter toolbars. */
+.chart-filter-controls .aria-date-time-control { min-width:135px; }
+.chart-filter-controls .aria-date-field {
+  min-height:38px;
+  height:38px;
+  padding:0 10px;
+  border:1px solid #dfe5ee;
+  border-radius:8px;
+  background:#fff;
+  color:#29364a;
+  font-size:12px;
+  font-weight:400;
+}
+.range-filters .aria-date-time-control { min-width:0; }
+.range-filters .aria-date-field {
+  min-height:36px;
+  height:36px;
+  padding:0 9px;
+  border:1px solid #dfe5ee;
+  border-radius:8px;
+  background:#fff;
+  color:#29364a;
+  font-size:11px;
+  font-weight:400;
+}
+@media(max-width:760px) {
+  .chart-filter-controls .aria-date-time-control { min-width:0; width:100%; }
+  .chart-filter-controls .aria-date-field { width:100%; }
+}
