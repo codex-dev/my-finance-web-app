@@ -2603,3 +2603,144 @@ img, svg, canvas, video { max-width:100%; }
     padding:0 !important;
   }
 }
+
+
+/* Pending transaction: use identical label geometry and control dimensions
+   for Amount and Account so their input/select tops and bottoms line up. */
+.pending-amount-category > label {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  min-width:0;
+  gap:5px;
+}
+.pending-amount-category > label > .form-label-row {
+  min-height:16px;
+  height:16px;
+  display:flex;
+  align-items:center;
+  margin:0;
+}
+.pending-amount-category > label > input[type="number"],
+.pending-amount-category > label > select {
+  width:100%;
+  height:40px;
+  min-height:40px;
+  max-height:40px;
+  box-sizing:border-box;
+  margin:0;
+}
+.pending-amount-category > label > select {
+  padding-top:0;
+  padding-bottom:0;
+}
+
+/* Mobile native date/time controls: explicitly size the outer control and
+   editable WebKit internals, without allowing flex/grid intrinsic widths
+   to expand the form. The native picker remains keyboard/tap accessible. */
+@media (max-width:680px) and (orientation:portrait) {
+  .modal .form,
+  .modal .form-grid.date-time-fields,
+  .modal .form-grid.date-time-fields > .date-time-picker {
+    min-width:0 !important;
+    max-width:100% !important;
+    width:100% !important;
+    box-sizing:border-box !important;
+  }
+  .modal .form-grid.date-time-fields {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    justify-items:stretch !important;
+    align-items:stretch !important;
+  }
+  .modal .form-grid.date-time-fields > .date-time-picker {
+    display:flex !important;
+    flex:1 1 auto !important;
+    flex-direction:column !important;
+    align-items:stretch !important;
+    overflow:visible !important;
+  }
+  .modal .form-grid.date-time-fields > .date-time-picker input[type="date"],
+  .modal .form-grid.date-time-fields > .date-time-picker input[type="time"] {
+    appearance:none !important;
+    -webkit-appearance:none !important;
+    display:block !important;
+    position:relative;
+    flex:1 1 auto !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    min-inline-size:0 !important;
+    max-inline-size:100% !important;
+    inline-size:100% !important;
+    height:46px !important;
+    min-height:46px !important;
+    max-height:46px !important;
+    block-size:46px !important;
+    box-sizing:border-box !important;
+    padding:0 12px !important;
+    margin:0 !important;
+    border-width:1px;
+    line-height:normal !important;
+    overflow:hidden !important;
+    text-align:center !important;
+    text-align-last:center !important;
+    font:inherit;
+    font-size:13px !important;
+    color:inherit;
+  }
+  /* WebKit's editable display can otherwise keep its intrinsic width or
+     collapse when the value is initially empty (notably iOS Safari). */
+  .modal .form-grid.date-time-fields input[type="date"]::-webkit-date-and-time-value,
+  .modal .form-grid.date-time-fields input[type="time"]::-webkit-date-and-time-value {
+    display:inline-flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    min-height:1.25em !important;
+    box-sizing:border-box !important;
+    margin:0 auto !important;
+    padding:0 !important;
+    text-align:center !important;
+  }
+  .modal .form-grid.date-time-fields input[type="date"]::-webkit-datetime-edit,
+  .modal .form-grid.date-time-fields input[type="time"]::-webkit-datetime-edit {
+    display:inline-flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    min-height:1.25em !important;
+    padding:0 !important;
+    margin:0 auto !important;
+    overflow:hidden !important;
+    text-align:center !important;
+  }
+  .modal .form-grid.date-time-fields input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+  .modal .form-grid.date-time-fields input[type="time"]::-webkit-datetime-edit-fields-wrapper {
+    display:inline-flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    min-height:1.25em !important;
+    padding:0 !important;
+    margin:0 auto !important;
+  }
+  .modal .form-grid.date-time-fields input[type="date"]::-webkit-calendar-picker-indicator,
+  .modal .form-grid.date-time-fields input[type="time"]::-webkit-calendar-picker-indicator {
+    flex:0 0 18px !important;
+    width:18px !important;
+    height:18px !important;
+    margin:0 0 0 8px !important;
+    padding:0 !important;
+    opacity:1 !important;
+  }
+  .modal .form-grid.date-time-fields input[type="date"]::-webkit-clear-button,
+  .modal .form-grid.date-time-fields input[type="time"]::-webkit-clear-button {
+    flex:0 0 auto;
+    margin:0 6px 0 0;
+  }
+}
