@@ -2915,3 +2915,149 @@ img, svg, canvas, video { max-width:100%; }
     max-width:100% !important;
   }
 }
+
+
+/*
+ * Filter date controls: normalize native browser sizing and use the exact
+ * same wrapper sizing model as the adjacent Account / Amount controls.
+ * These rules are intentionally scoped to filters; modal pickers are untouched.
+ */
+
+/* Chart: Account/Currency controls have a 135px minimum control width and
+   a 36px control height. Give From/To the same outer and inner dimensions. */
+.chart-filter-controls > .date-time-picker {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) !important;
+  flex:0 0 135px !important;
+  width:135px !important;
+  min-width:135px !important;
+  max-width:135px !important;
+  min-inline-size:135px !important;
+  box-sizing:border-box !important;
+  gap:6px !important;
+}
+.chart-filter-controls > .date-time-picker > input[type="date"] {
+  display:block !important;
+  appearance:none !important;
+  -webkit-appearance:none !important;
+  flex:none !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:100% !important;
+  min-inline-size:0 !important;
+  inline-size:100% !important;
+  height:36px !important;
+  min-height:36px !important;
+  max-height:36px !important;
+  block-size:36px !important;
+  box-sizing:border-box !important;
+  margin:0 !important;
+  padding:10px 11px !important;
+  font:inherit !important;
+  font-size:12px !important;
+  line-height:normal !important;
+}
+
+/* Transactions/Pending: Amount min/max labels use flex:1 and a 145px
+   minimum. Use the identical flex basis/minimum on From/To wrappers. */
+.range-filters > .date-time-picker {
+  display:flex !important;
+  flex:1 1 0% !important;
+  width:auto !important;
+  min-width:145px !important;
+  max-width:none !important;
+  min-inline-size:145px !important;
+  box-sizing:border-box !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  gap:5px !important;
+}
+.range-filters > .date-time-picker > input[type="date"] {
+  display:block !important;
+  appearance:none !important;
+  -webkit-appearance:none !important;
+  flex:none !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:100% !important;
+  min-inline-size:0 !important;
+  inline-size:100% !important;
+  height:36px !important;
+  min-height:36px !important;
+  max-height:36px !important;
+  block-size:36px !important;
+  box-sizing:border-box !important;
+  margin:0 !important;
+  padding:7px 9px !important;
+  font:inherit !important;
+  font-size:13px !important;
+  line-height:normal !important;
+}
+
+/* Keep the native calendar affordance available after appearance reset.
+   Constrain WebKit's editable value so it cannot impose intrinsic sizing. */
+.chart-filter-controls > .date-time-picker > input[type="date"]::-webkit-date-and-time-value,
+.range-filters > .date-time-picker > input[type="date"]::-webkit-date-and-time-value {
+  display:block !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:100% !important;
+  min-height:1.25em !important;
+  box-sizing:border-box !important;
+  margin:0 !important;
+  padding:0 !important;
+  text-align:left !important;
+}
+.chart-filter-controls > .date-time-picker > input[type="date"]::-webkit-datetime-edit,
+.range-filters > .date-time-picker > input[type="date"]::-webkit-datetime-edit,
+.chart-filter-controls > .date-time-picker > input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+.range-filters > .date-time-picker > input[type="date"]::-webkit-datetime-edit-fields-wrapper {
+  min-width:0 !important;
+  max-width:100% !important;
+  min-height:1.25em !important;
+  padding:0 !important;
+  overflow:hidden !important;
+}
+.chart-filter-controls > .date-time-picker > input[type="date"]::-webkit-calendar-picker-indicator,
+.range-filters > .date-time-picker > input[type="date"]::-webkit-calendar-picker-indicator {
+  display:block !important;
+  flex:0 0 16px !important;
+  width:16px !important;
+  height:16px !important;
+  margin:0 0 0 5px !important;
+  padding:0 !important;
+  opacity:1 !important;
+}
+
+/* On mobile, let each date control fill the same grid cell as its peer.
+   Do not retain the desktop fixed/minimum widths at narrow breakpoints. */
+@media (max-width:760px) {
+  .chart-filter-controls > .date-time-picker {
+    flex:initial !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    min-inline-size:0 !important;
+  }
+  .chart-filter-controls > .date-time-picker > input[type="date"] {
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    min-inline-size:0 !important;
+  }
+}
+@media (max-width:680px) {
+  .range-filters > .date-time-picker {
+    flex:initial !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    min-inline-size:0 !important;
+  }
+  .range-filters > .date-time-picker > input[type="date"] {
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    min-inline-size:0 !important;
+  }
+}
