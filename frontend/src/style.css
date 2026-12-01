@@ -2839,3 +2839,79 @@ img, svg, canvas, video { max-width:100%; }
     grid-column:auto !important;
   }
 }
+
+
+/* Filter date inputs should use the exact control footprint of their
+   neighboring reference controls: Chart Account select (135px minimum)
+   and transaction Amount min/max inputs (145px minimum). */
+.chart-filter-controls > .date-time-picker {
+  flex:0 0 135px !important;
+  width:135px !important;
+  min-width:135px !important;
+  max-width:135px !important;
+  align-self:end;
+}
+.chart-filter-controls > .date-time-picker input[type="date"] {
+  width:100% !important;
+  min-width:0 !important;
+  max-width:100% !important;
+  height:36px !important;
+  min-height:36px !important;
+  max-height:36px !important;
+  block-size:36px !important;
+  box-sizing:border-box !important;
+  padding:10px 11px !important;
+  font-size:12px !important;
+}
+
+/* Transactions + Pending filters: mirror the Amount min/max label's
+   flex basis, minimum width, and 36px input height. */
+.range-filters > .date-time-picker {
+  flex:1 1 145px !important;
+  width:auto !important;
+  min-width:145px !important;
+  max-width:none !important;
+  align-self:end;
+}
+.range-filters > .date-time-picker input[type="date"] {
+  display:block !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:100% !important;
+  height:36px !important;
+  min-height:36px !important;
+  max-height:36px !important;
+  block-size:36px !important;
+  box-sizing:border-box !important;
+  padding:7px 9px !important;
+  font-size:13px !important;
+}
+
+/* On narrow screens the existing two-column filter grids remain in place;
+   each date field fills exactly one grid cell like its Amount counterpart. */
+@media (max-width:760px) {
+  .chart-filter-controls > .date-time-picker {
+    flex:initial !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+  }
+  .chart-filter-controls > .date-time-picker input[type="date"] {
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+  }
+}
+@media (max-width:640px) {
+  .range-filters > .date-time-picker {
+    flex:initial !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+  }
+  .range-filters > .date-time-picker input[type="date"] {
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+  }
+}
