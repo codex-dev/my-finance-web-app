@@ -2744,3 +2744,98 @@ img, svg, canvas, video { max-width:100%; }
     margin:0 6px 0 0;
   }
 }
+
+
+/* Date/time fields now match the standard Description control (40px).
+   Keep the proven native-picker width/overflow safeguards from PR #29. */
+.date-time-picker input[type="date"],
+.date-time-picker input[type="time"],
+.modal .form-grid.date-time-fields input[type="date"],
+.modal .form-grid.date-time-fields input[type="time"],
+.chart-filter-controls .date-time-picker input[type="date"],
+.chart-filter-controls .date-time-picker input[type="time"],
+.range-filters .date-time-picker input[type="date"],
+.range-filters .date-time-picker input[type="time"] {
+  height:40px !important;
+  min-height:40px !important;
+  max-height:40px !important;
+  block-size:40px !important;
+  box-sizing:border-box !important;
+}
+
+/* Date + Time share one row in both transaction modals, including mobile.
+   minmax(0,1fr) prevents native picker intrinsic widths from overflowing. */
+.modal .form-grid.date-time-fields {
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  align-items:end !important;
+  gap:12px !important;
+  width:100% !important;
+  min-width:0 !important;
+}
+.modal .form-grid.date-time-fields > .date-time-picker {
+  grid-column:auto !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:100% !important;
+}
+
+/* Chart From/To and Transactions/Pending From/To date filters share a row.
+   Amount min/max filters flow onto the next row as space permits. */
+.chart-filter-controls {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.chart-filter-controls > .date-time-picker,
+.range-filters > .date-time-picker {
+  grid-column:auto !important;
+  min-width:0 !important;
+  width:100% !important;
+  max-width:100% !important;
+}
+.range-filters {
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  align-items:end;
+}
+.range-filters > .date-time-picker {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+}
+
+/* Retain the native date/time control's 46px mobile box only if overridden
+   by legacy rules? No: Description is 40px, so all date/time controls use 40px. */
+@media (max-width:680px) and (orientation:portrait) {
+  .modal .form-grid.date-time-fields {
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:8px !important;
+  }
+  .modal .form-grid.date-time-fields > .date-time-picker,
+  .modal .form-grid.date-time-fields > .date-time-picker input[type="date"],
+  .modal .form-grid.date-time-fields > .date-time-picker input[type="time"] {
+    min-width:0 !important;
+    max-width:100% !important;
+    width:100% !important;
+    inline-size:100% !important;
+    box-sizing:border-box !important;
+  }
+  .modal .form-grid.date-time-fields > .date-time-picker input[type="date"],
+  .modal .form-grid.date-time-fields > .date-time-picker input[type="time"] {
+    height:40px !important;
+    min-height:40px !important;
+    max-height:40px !important;
+    block-size:40px !important;
+  }
+  .chart-filter-controls {
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  }
+  .chart-filter-controls > .date-time-picker {
+    grid-column:auto !important;
+  }
+  .range-filters {
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:10px !important;
+  }
+  .range-filters > .date-time-picker {
+    grid-column:auto !important;
+  }
+}
