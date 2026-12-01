@@ -270,7 +270,7 @@ function CategoryManager({categories,reload,action,askConfirmation,chartTransact
    <button type="button" role="tab" aria-selected={activeManageTab==='categories'} className={activeManageTab==='categories'?'active':''} onClick={()=>setActiveManageTab('categories')}>Categories</button>
    <button type="button" role="tab" aria-selected={activeManageTab==='tags'} className={activeManageTab==='tags'?'active':''} onClick={()=>setActiveManageTab('tags')}>Tags</button>
   </div>
-  <div className={`panel category-manager-panel ${activeManageTab==='categories'?'active':''}`}><h3>Categories</h3><p className="panel-description">Create main categories and subcategories. Category color changes the text color in transaction details.</p>
+  <div className={`panel category-manager-panel ${activeManageTab==='categories'?'active':''}`}><h3>Categories</h3><p className="panel-description"></p>
    <form className="form manage-form category-editor-form" onSubmit={saveCategory}>
     <div className="category-name-parent-row">
      <label>Category Name<input required value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. Food or Groceries"/></label>
@@ -298,7 +298,7 @@ function CategoryManager({categories,reload,action,askConfirmation,chartTransact
     </div>
    }):<Empty text="No matching categories."/>}</div>
   </div>
-  <div className={`panel tag-manager-panel ${activeManageTab==='tags'?'active':''}`}><h3>Tags</h3><p className="panel-description">Manage saved tags and choose their background colors.</p>
+  <div className={`panel tag-manager-panel ${activeManageTab==='tags'?'active':''}`}><h3>Tags</h3><p className="panel-description"></p>
    <form className="form manage-form tag-editor-form" onSubmit={saveTag}>
     <label>Tag Name<input required value={tagName} onChange={e=>setTagName(e.target.value)} placeholder="e.g. essential"/></label>
     <div className="color-field"><span className="color-field-title">BG Color</span><ColorPicker value={tagColor} onChange={setTagColor} fallback="#e8eefc"/></div>
