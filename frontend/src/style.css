@@ -2010,3 +2010,109 @@ img, svg, canvas, video { max-width:100%; }
   .chart-filter-controls .date-time-picker { width:100%; }
   .chart-filter-controls .date-time-picker input { width:100%; }
 }
+
+
+/* Native date/time sizing hardening: keep the input box aligned with standard form controls. */
+.date-time-picker,
+.modal .date-time-fields > .date-time-picker,
+.chart-filter-controls > .date-time-picker,
+.range-filters > .date-time-picker {
+  display:block;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:100% !important;
+  min-inline-size:0 !important;
+  max-inline-size:100% !important;
+  box-sizing:border-box !important;
+  flex:1 1 0;
+}
+.date-time-picker input[type="date"],
+.date-time-picker input[type="time"] {
+  display:block !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:100% !important;
+  min-inline-size:0 !important;
+  max-inline-size:100% !important;
+  inline-size:100% !important;
+  block-size:40px !important;
+  height:40px !important;
+  min-height:40px !important;
+  max-height:40px !important;
+  box-sizing:border-box !important;
+  margin:0 !important;
+  padding:10px 12px !important;
+  font:inherit;
+  line-height:normal;
+  vertical-align:middle;
+  overflow:hidden;
+  -webkit-appearance:auto;
+  appearance:auto;
+}
+/* Chromium/WebKit expose the editable date/time segments as internal pseudo-elements.
+   Constrain those too, without hiding the native calendar/clock affordance. */
+.date-time-picker input[type="date"]::-webkit-date-and-time-value,
+.date-time-picker input[type="time"]::-webkit-date-and-time-value {
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  min-inline-size:0;
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+  text-align:left;
+}
+.date-time-picker input[type="date"]::-webkit-datetime-edit,
+.date-time-picker input[type="time"]::-webkit-datetime-edit {
+  min-width:0;
+  max-width:100%;
+  padding:0;
+  overflow:hidden;
+}
+.date-time-picker input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+.date-time-picker input[type="time"]::-webkit-datetime-edit-fields-wrapper {
+  min-width:0;
+  max-width:100%;
+  padding:0;
+}
+.date-time-picker input[type="date"]::-webkit-calendar-picker-indicator,
+.date-time-picker input[type="time"]::-webkit-calendar-picker-indicator {
+  flex:0 0 auto;
+  margin:0 0 0 6px;
+  padding:0;
+}
+.chart-filter-controls .date-time-picker input[type="date"],
+.chart-filter-controls .date-time-picker input[type="time"] {
+  block-size:38px !important;
+  height:38px !important;
+  min-height:38px !important;
+  max-height:38px !important;
+  padding:8px 10px !important;
+  font-size:12px;
+}
+.range-filters .date-time-picker input[type="date"],
+.range-filters .date-time-picker input[type="time"] {
+  block-size:36px !important;
+  height:36px !important;
+  min-height:36px !important;
+  max-height:36px !important;
+  padding:7px 9px !important;
+  font-size:11px;
+}
+@media (max-width:680px) {
+  .modal .date-time-fields,
+  .modal .form-grid.date-time-fields {
+    grid-template-columns:minmax(0,1fr) !important;
+    width:100% !important;
+    min-width:0 !important;
+  }
+  .modal .date-time-fields > .date-time-picker,
+  .chart-filter-controls > .date-time-picker,
+  .range-filters > .date-time-picker {
+    grid-column:1/-1;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+  }
+}
