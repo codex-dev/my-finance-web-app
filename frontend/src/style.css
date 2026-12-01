@@ -2640,7 +2640,6 @@ img, svg, canvas, video { max-width:100%; }
    to expand the form. The native picker remains keyboard/tap accessible. */
 @media (max-width:680px) and (orientation:portrait) {
   .modal .form,
-  .modal .form-grid,
   .modal .form-grid.date-time-fields,
   .modal .form-grid.date-time-fields > .date-time-picker {
     min-width:0 !important;
