@@ -2208,3 +2208,132 @@ img, svg, canvas, video { max-width:100%; }
   .categories-page .tag-editor-form .color-field { grid-column:1; white-space:nowrap; }
   .categories-page .tag-editor-form .manager-form-actions { grid-column:2; }
 }
+
+
+/* Final alignment pass for the Categories and Tags management panels. */
+@media (min-width:761px) {
+  .categories-page .category-name-parent-row {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
+    gap:12px;
+  }
+  /* Keep the first editor fields and the two search bars on matching baselines. */
+  .categories-page .category-editor-form,
+  .categories-page .tag-editor-form {
+    margin-top:0;
+  }
+  .categories-page .tag-editor-form {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) auto minmax(112px,auto) !important;
+    align-items:end !important;
+    gap:10px;
+    min-height:114px;
+    padding-top:0;
+    padding-bottom:0;
+  }
+  .categories-page .tag-editor-form > label:first-child {
+    grid-column:1;
+    min-width:0;
+    align-self:end;
+  }
+  .categories-page .tag-editor-form > .color-field {
+    grid-column:2;
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:center !important;
+    justify-content:flex-end;
+    gap:5px;
+    align-self:end;
+    white-space:nowrap;
+  }
+  .categories-page .tag-editor-form .manager-form-actions {
+    grid-column:3;
+    display:flex !important;
+    align-items:center;
+    justify-content:flex-end !important;
+    align-self:end;
+    width:100%;
+    gap:6px;
+    white-space:nowrap;
+  }
+  .categories-page .category-editor-form .color-field {
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:flex-start !important;
+    justify-content:flex-end;
+    gap:5px;
+  }
+  .categories-page .category-editor-form .color-field-title,
+  .categories-page .tag-editor-form .color-field-title {
+    display:block;
+    order:0;
+    margin:0;
+  }
+  .categories-page .category-editor-form .square-color-picker,
+  .categories-page .tag-editor-form .square-color-picker {
+    width:27px !important;
+    height:27px !important;
+    min-width:27px !important;
+    min-height:27px !important;
+  }
+  .categories-page .category-editor-form .manager-search,
+  .categories-page .tag-editor-form + .tag-search-row {
+    margin-top:10px;
+  }
+  .categories-page .tag-search-row {
+    align-items:center;
+    min-height:36px;
+  }
+  .categories-page .tag-search-row .manager-search {
+    height:36px;
+    min-height:36px;
+  }
+}
+@media (max-width:760px) {
+  .categories-page .category-name-parent-row {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
+    gap:8px;
+  }
+  .categories-page .tag-editor-form {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) auto !important;
+    align-items:end !important;
+    gap:8px;
+    min-height:114px;
+  }
+  .categories-page .tag-editor-form > label:first-child {
+    grid-column:1/-1 !important;
+    min-width:0;
+  }
+  .categories-page .tag-editor-form > .color-field {
+    grid-column:1;
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:flex-start !important;
+    gap:5px;
+  }
+  .categories-page .tag-editor-form .manager-form-actions {
+    grid-column:2;
+    display:flex !important;
+    align-items:center;
+    justify-content:flex-end !important;
+    width:100%;
+    gap:6px;
+    white-space:nowrap;
+  }
+  .categories-page .category-editor-form .color-field {
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:flex-start !important;
+    gap:5px;
+  }
+  .categories-page .category-editor-form .square-color-picker,
+  .categories-page .tag-editor-form .square-color-picker {
+    width:27px !important;
+    height:27px !important;
+    min-width:27px !important;
+    min-height:27px !important;
+  }
+  .categories-page .tag-search-row .manager-search {
+    flex-basis:100%;
+  }
+}
