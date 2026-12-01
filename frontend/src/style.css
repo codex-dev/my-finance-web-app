@@ -157,6 +157,10 @@ tbody tr.duplicate-highlight, tbody tr.duplicate-highlight:hover { animation: du
 .category-clear{position:absolute;right:7px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;padding:0;border:0;border-radius:6px;background:transparent;color:#7b8494;cursor:pointer}
 .category-clear:hover{background:#eef1f6;color:#263244}
 
+.categories-page .manager-search{flex-shrink:0;margin:10px 0 0;height:36px;padding:0 10px}
+.categories-page .manager-search input{font-size:11px}
+.categories-page .manager-search .icon-button{padding:4px}
+
 /* Chart date shortcuts and the header notification popup. */
 .chart-presets{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .chart-presets .button{white-space:nowrap}
