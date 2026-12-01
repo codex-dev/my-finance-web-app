@@ -145,19 +145,18 @@ tbody tr.duplicate-highlight, tbody tr.duplicate-highlight:hover { animation: du
   color: #6855c5;
 }
 
-/* Searchable single-select category fields share the saved-tag suggestion styling. */
+/* Native searchable category picker. */
 .category-picker{display:block;position:relative;width:100%;min-width:0}
-.category-picker input{box-sizing:border-box;width:100%}
-.category-picker-popover{z-index:50;min-width:var(--trigger-width);max-width:min(420px,calc(100vw - 32px));background:var(--surface,#fff);border:1px solid var(--border,#dfe5ee);border-radius:9px;box-shadow:0 8px 24px #1720331a;padding:4px;outline:none}
-.category-suggestions{max-height:210px;overflow-y:auto;outline:none}
-.category-suggestions [role="option"]{display:block;width:100%;border:0;border-radius:6px;padding:9px 10px;color:var(--text,#354258);font-size:12px;cursor:pointer;outline:none}
-.category-suggestions [role="option"][data-focused],.category-suggestions [role="option"][data-selected]{background:var(--surface-hover,#edf2ff);color:var(--accent-text,#315bd0)}
-.category-suggestions [role="option"][aria-disabled="true"]{cursor:default}
-.category-no-results{display:block;padding:3px 0;color:#8b95a5;font-size:11px}
+.category-picker-control{position:relative;width:100%;min-width:0}
+.category-picker-input{display:block;box-sizing:border-box;width:100%;min-width:0;padding-right:38px}
+.category-picker-menu{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:100;background:var(--surface,#fff);border:1px solid var(--border,#dfe5ee);border-radius:9px;box-shadow:0 8px 24px #1720331a;padding:4px;max-height:220px;overflow-y:auto}
+.category-suggestion{display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:9px 10px;background:transparent;color:var(--text,#354258);font-size:12px;cursor:pointer}
+.category-suggestion:hover,.category-suggestion.active{background:var(--surface-hover,#edf2ff);color:var(--accent-text,#315bd0)}
 .category-no-results{display:block;padding:9px 10px;color:#8b95a5;font-size:11px}
-.pending-account-spacer{display:block;height:0;line-height:0;visibility:hidden}
-.pending-amount-category label{align-content:start}
-.pending-amount-category label .pending-account-spacer{height:13px}
+.strict-category-picker .category-picker-input{cursor:default}
+.category-clear{position:absolute;right:7px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;padding:0;border:0;border-radius:6px;background:transparent;color:#7b8494;cursor:pointer}
+.category-clear:hover{background:#eef1f6;color:#263244}
+
 .categories-page .manager-search{flex-shrink:0;margin:10px 0 0;height:36px;padding:0 10px}
 .categories-page .manager-search input{font-size:11px}
 .categories-page .manager-search .icon-button{padding:4px}
@@ -1975,32 +1974,39 @@ img, svg, canvas, video { max-width:100%; }
   }
 }
 
-/* Keep React Aria date fields consistent in chart and transaction filter toolbars. */
-.chart-filter-controls .aria-date-time-control { min-width:135px; }
-.chart-filter-controls .aria-date-field {
-  min-height:38px;
-  height:38px;
-  padding:0 10px;
-  border:1px solid #dfe5ee;
-  border-radius:8px;
-  background:#fff;
-  color:#29364a;
-  font-size:12px;
-  font-weight:400;
+/* Date/time picker controls: native browser pickers, value displayed only inside the field. */
+.date-time-picker {
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
 }
-.range-filters .aria-date-time-control { min-width:0; }
-.range-filters .aria-date-field {
-  min-height:36px;
+.date-time-picker input[type="date"],
+.date-time-picker input[type="time"] {
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  min-inline-size:0;
+  inline-size:100%;
+  height:40px;
+  min-height:40px;
+  box-sizing:border-box;
+  padding:8px 10px;
+}
+.chart-filter-controls .date-time-picker { min-width:0; }
+.chart-filter-controls .date-time-picker input {
+  height:38px;
+  min-height:38px;
+  font-size:12px;
+}
+.range-filters .date-time-picker input {
   height:36px;
-  padding:0 9px;
-  border:1px solid #dfe5ee;
-  border-radius:8px;
-  background:#fff;
-  color:#29364a;
+  min-height:36px;
   font-size:11px;
-  font-weight:400;
 }
 @media(max-width:760px) {
-  .chart-filter-controls .aria-date-time-control { min-width:0; width:100%; }
-  .chart-filter-controls .aria-date-field { width:100%; }
+  .chart-filter-controls .date-time-picker { width:100%; }
+  .chart-filter-controls .date-time-picker input { width:100%; }
 }
