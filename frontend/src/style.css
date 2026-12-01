@@ -2540,3 +2540,66 @@ img, svg, canvas, video { max-width:100%; }
     margin-bottom:0;
   }
 }
+
+
+/* Mobile notification popover: keep the full panel inside the viewport. */
+@media (max-width:760px) {
+  .notification-wrap {
+    position:static !important;
+  }
+  .notification-popup {
+    position:fixed !important;
+    top:calc(env(safe-area-inset-top, 0px) + 64px) !important;
+    right:12px !important;
+    left:auto !important;
+    width:min(320px, calc(100vw - 24px)) !important;
+    max-width:calc(100vw - 24px) !important;
+    z-index:1000 !important;
+  }
+}
+
+/* On mobile, center native date/time values and size them like the description field. */
+@media (max-width:680px) and (orientation:portrait) {
+  .modal .form-grid.date-time-fields {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    gap:12px !important;
+    width:100% !important;
+    min-width:0 !important;
+  }
+  .modal .form-grid.date-time-fields > .date-time-picker {
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:stretch !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+  }
+  .modal .form-grid.date-time-fields .date-time-picker input[type="date"],
+  .modal .form-grid.date-time-fields .date-time-picker input[type="time"] {
+    display:block !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    inline-size:100% !important;
+    box-sizing:border-box !important;
+    height:46px !important;
+    min-height:46px !important;
+    max-height:46px !important;
+    padding:10px 12px !important;
+    text-align:center !important;
+    text-align-last:center !important;
+    font-size:12px !important;
+  }
+  .modal .form-grid.date-time-fields input[type="date"]::-webkit-date-and-time-value,
+  .modal .form-grid.date-time-fields input[type="time"]::-webkit-date-and-time-value {
+    text-align:center !important;
+    margin-inline:auto !important;
+    width:100% !important;
+  }
+  .modal .form-grid.date-time-fields input[type="date"]::-webkit-datetime-edit,
+  .modal .form-grid.date-time-fields input[type="time"]::-webkit-datetime-edit {
+    text-align:center !important;
+    padding:0 !important;
+  }
+}
