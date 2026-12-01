@@ -2639,7 +2639,6 @@ img, svg, canvas, video { max-width:100%; }
    editable WebKit internals, without allowing flex/grid intrinsic widths
    to expand the form. The native picker remains keyboard/tap accessible. */
 @media (max-width:680px) and (orientation:portrait) {
-  .modal,
   .modal .form,
   .modal .form-grid,
   .modal .form-grid.date-time-fields,
