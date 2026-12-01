@@ -3061,3 +3061,60 @@ img, svg, canvas, video { max-width:100%; }
     min-inline-size:0 !important;
   }
 }
+
+
+/* Dashboard category pie legend: keep labels inside the chart panel on narrow screens. */
+.dashboard-category-chart {
+  display:flex;
+  flex-direction:column;
+  width:100%;
+  min-width:0;
+  height:auto;
+  min-height:0;
+  overflow:hidden;
+}
+.dashboard-category-chart .recharts-responsive-container {
+  flex:0 0 205px;
+  min-width:0;
+  max-width:100%;
+}
+.dashboard-category-legend {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px 12px;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  padding:2px 4px 8px;
+  box-sizing:border-box;
+}
+.dashboard-category-legend-item {
+  display:flex;
+  align-items:flex-start;
+  gap:6px;
+  min-width:0;
+  max-width:100%;
+  color:#687386;
+  font-size:11px;
+  line-height:1.35;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+.dashboard-category-legend-swatch {
+  flex:0 0 8px;
+  width:8px;
+  height:8px;
+  margin-top:3px;
+  border-radius:2px;
+}
+@media (max-width:400px) and (orientation:portrait) {
+  .dashboard-category-legend {
+    gap:7px 8px;
+    padding-left:0;
+    padding-right:0;
+  }
+  .dashboard-category-legend-item {
+    font-size:10px;
+    gap:5px;
+  }
+}
