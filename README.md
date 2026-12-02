@@ -4,7 +4,7 @@ A personal finance tracker built to manage accounts, income, expenses, transfers
 
 The project can be run locally in a browser, deployed as a web application, or packaged as a Windows desktop executable.
 
-> **Current application version:** 1.6.5
+> **Current application version:** 1.11.1
 
 ## Contents
 
@@ -339,6 +339,35 @@ The current application version is maintained in both:
 When preparing a release, update both version values and add the release notes to the top of `RELEASE_NOTES` in descending version order. Keep the release notes specific and user-facing.
 
 ### Recent release history
+
+**1.11.1 — Transaction form fixes and mobile layout refinements (PRs #40–#47)**
+- Added insufficient-balance feedback for expense amounts and transfer debits, including edit-aware validation.
+- Limited amount entry to two decimal places and corrected dark-mode currency symbol surfaces.
+- Refined mobile date/time controls in transaction and pending transaction forms, preserving equal widths, visible borders, centered values and spacing.
+- Standardized affected form labels and removed the pending-tags helper text.
+
+**1.11.0 — Dashboard Total Wealth and transaction workflow improvements (PRs #38, #39)**
+- Added a Total Wealth dashboard tile showing all account balances in LKR, rounded to two decimal places, with visibility controlled from Accounts.
+- Hid account balances in transfer selectors and improved mobile transaction/pending form layouts and amount formatting.
+
+**1.10.1 — Dashboard category chart refinements (PRs #36, #37)**
+- Aggregated subcategory expenses under parent categories in the dashboard spending chart.
+- Improved the responsive category legend for narrow portrait screens.
+
+**1.10.0 — LKR equivalents and exchange rates (PR #7)**
+- Added indicative LKR equivalents to read-only foreign-currency amounts and daily exchange rates with local caching and offline fallback.
+- Kept editable amount fields in their original currency.
+
+**1.9.0 — Chart category grouping and typography refinements (PR #6)**
+- Grouped subcategory expenses under parent categories in the Expenses by category chart and moved its index to a wrapping legend.
+- Improved font scaling and installed-font discovery.
+
+**1.8.0 — Sidebar branding and typography controls (PR #5)**
+- Refined sidebar version/release-note placement and added installed-font selection, font-size controls and persistent typography preferences.
+
+**1.7.0 — Settings search, layout and typography (PRs #3, #4)**
+- Added searchable Settings, responsive preference cards and curated monospaced font options.
+- Corrected transaction-table category label contrast in dark mode.
 
 **1.6.5 — Dashboard category chart and mobile layout**
 - The dashboard spending pie chart now combines subcategory expenses under their main parent categories before displaying the top eight categories.
