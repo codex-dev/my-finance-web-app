@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import csv
+import hashlib
+import hmac
 import io
 import os
+import secrets
 import sys
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
@@ -188,15 +191,10 @@ app.add_middleware(
 @app.middleware("http")
 async def verify_supabase_session(request: Request, call_next):
     path = request.url.path
-
-    # CORS preflight requests must never require authentication.
     if request.method == "OPTIONS":
         return await call_next(request)
-
-    # Health checks and non-API requests do not require authentication.
     if not path.startswith("/api/") or path == "/api/health":
         return await call_next(request)
-    # Unit tests may replace the database dependency and inject their own auth fixture.
     if get_db in app.dependency_overrides:
         return await call_next(request)
     authorization = request.headers.get("Authorization", "")
@@ -205,14 +203,77 @@ async def verify_supabase_session(request: Request, call_next):
     token = authorization[7:].strip()
     try:
         if SUPABASE_JWT_SECRET:
-            claims = jwt.decode(token, SUPABASE_JWT_SECRET, algorithms=["HS256"], audience="authenticated",
-                               issuer=f"{SUPABASE_URL}/auth/v1")
+            claims = jwt.decode(token, SUPABASE_JWT_SECRET, algorithms=["HS256"], audience="authenticated", issuer=f"{SUPABASE_URL}/auth/v1")
         else:
             signing_key = _jwks_client.get_signing_key_from_jwt(token).key
-            claims = jwt.decode(token, signing_key, algorithms=["ES256", "RS256"], audience="authenticated",
-                                issuer=f"{SUPABASE_URL}/auth/v1")
-        if claims.get("sub") != ALLOWED_USER_ID:
+            claims = jwt.decode(token, signing_key, algorithms=["ES256", "RS256"], audience="authenticated", issuer=f"{SUPABASE_URL}/auth/v1")
+        user_id = claims.get("sub")
+        session_id = claims.get("session_id")
+        if user_id != ALLOWED_USER_ID:
             raise HTTPException(status_code=403, detail="This account is not authorized to access My Finance.")
+        if not session_id:
+            raise HTTPException(status_code=401, detail="The sign-in session is missing a security identifier. Please sign in again.")
+
+        with engine.begin() as conn:
+            # Hash the default only when this account has no initialized PIN.
+            pin_state = conn.execute(
+                text("SELECT pin_hash FROM myfi_pin_security WHERE user_id = :user_id"),
+                {"user_id": str(user_id)}
+            ).mappings().first()
+            if not pin_state or not pin_state["pin_hash"]:
+                default_salt = secrets.token_hex(16)
+                default_hash = _pin_digest("0000", default_salt)
+                conn.execute(text("""
+                    INSERT INTO myfi_pin_security (user_id, pin_salt, pin_hash)
+                    VALUES (:user_id, :salt, :pin_hash)
+                    ON CONFLICT (user_id) DO UPDATE
+                    SET pin_salt = COALESCE(myfi_pin_security.pin_salt, EXCLUDED.pin_salt),
+                        pin_hash = COALESCE(myfi_pin_security.pin_hash, EXCLUDED.pin_hash)
+                """), {"user_id": str(user_id), "salt": default_salt, "pin_hash": default_hash})
+
+            existing = conn.execute(
+                text("SELECT revoked_at FROM myfi_auth_sessions WHERE session_id = :session_id AND user_id = :user_id"),
+                {"session_id": str(session_id), "user_id": str(user_id)}
+            ).mappings().first()
+            security = conn.execute(
+                text("SELECT failed_attempts, revoked_before, must_change_pin FROM myfi_pin_security WHERE user_id = :user_id FOR UPDATE"),
+                {"user_id": str(user_id)}
+            ).mappings().one()
+            if existing:
+                if existing["revoked_at"] is not None:
+                    raise HTTPException(status_code=401, detail="This session was invalidated by a security change. Please sign in again.")
+            else:
+                issued_at = int(claims.get("iat", 0))
+                revoked_before = security["revoked_before"]
+                if revoked_before is not None and datetime.utcfromtimestamp(issued_at) < revoked_before.replace(tzinfo=None):
+                    raise HTTPException(status_code=401, detail="This session was invalidated by a security change. Please sign in again.")
+                if int(security["failed_attempts"]) >= 3:
+                    conn.execute(text("""
+                        UPDATE myfi_pin_security
+                        SET failed_attempts = 0, must_change_pin = TRUE, updated_at = now()
+                        WHERE user_id = :user_id
+                    """), {"user_id": str(user_id)})
+                conn.execute(text("""
+                    INSERT INTO myfi_auth_sessions (session_id, user_id)
+                    VALUES (:session_id, :user_id)
+                    ON CONFLICT (session_id) DO NOTHING
+                """), {"session_id": str(session_id), "user_id": str(user_id)})
+            conn.execute(text("""
+                UPDATE myfi_auth_sessions SET last_seen_at = now()
+                WHERE session_id = :session_id AND user_id = :user_id AND revoked_at IS NULL
+            """), {"session_id": str(session_id), "user_id": str(user_id)})
+            must_change_pin = bool(conn.execute(
+                text("SELECT must_change_pin FROM myfi_pin_security WHERE user_id = :user_id"),
+                {"user_id": str(user_id)}
+            ).scalar_one())
+        request.state.auth_user_id = str(user_id)
+        request.state.auth_session_id = str(session_id)
+        request.state.must_change_pin = must_change_pin
+        if must_change_pin and not (
+            (request.method == "GET" and path == "/api/security/pin")
+            or (request.method == "POST" and path == "/api/security/pin")
+        ):
+            return Response(content='{"code":"PIN_CHANGE_REQUIRED","detail":"Set a new Accounts PIN before continuing."}', status_code=409, media_type="application/json")
     except HTTPException as exc:
         return Response(content=__import__("json").dumps({"detail": exc.detail}), status_code=exc.status_code, media_type="application/json")
     except Exception:
@@ -364,6 +425,129 @@ def validate_transaction(db: Session, data: TransactionIn):
         if cat.kind not in ("both", data.kind): raise HTTPException(400, "Category type does not match transaction")
     try: return to_minor(data.amount, data.currency)
     except ValueError as exc: raise HTTPException(422, str(exc)) from exc
+
+
+class PinVerifyIn(BaseModel):
+    pin: str = Field(pattern=r"^[0-9]{4}$")
+
+class PinUpdateIn(BaseModel):
+    pin: str = Field(pattern=r"^[0-9]{4}$")
+    current_pin: str | None = Field(default=None, pattern=r"^[0-9]{4}$")
+    recovery: bool = False
+
+def _pin_digest(pin: str, salt_hex: str) -> str:
+    return hashlib.scrypt(pin.encode("utf-8"), salt=bytes.fromhex(salt_hex), n=2**14, r=8, p=1, dklen=32).hex()
+
+def _pin_matches(pin: str, salt_hex: str, expected_hash: str) -> bool:
+    try:
+        return hmac.compare_digest(_pin_digest(pin, salt_hex), expected_hash)
+    except (ValueError, TypeError):
+        return False
+
+@app.get("/api/security/pin")
+def get_pin_security_status(request: Request):
+    with engine.connect() as conn:
+        row = conn.execute(
+            text("SELECT pin_hash, failed_attempts, must_change_pin FROM myfi_pin_security WHERE user_id = :user_id"),
+            {"user_id": request.state.auth_user_id}
+        ).mappings().first()
+    attempts = int(row["failed_attempts"]) if row else 0
+    return {"configured": bool(row and row["pin_hash"]), "failed_attempts": attempts,
+            "attempts_remaining": max(0, 3 - attempts), "must_change_pin": bool(row and row["must_change_pin"])}
+
+
+@app.post("/api/security/pin/verify")
+def verify_accounts_pin(payload: PinVerifyIn, request: Request):
+    user_id = request.state.auth_user_id
+    with engine.begin() as conn:
+        row = conn.execute(
+            text("SELECT pin_salt, pin_hash, failed_attempts, must_change_pin FROM myfi_pin_security WHERE user_id = :user_id FOR UPDATE"),
+            {"user_id": user_id}
+        ).mappings().first()
+        if not row or not row["pin_hash"]:
+            raise HTTPException(status_code=409, detail="The Accounts PIN has not been initialized.")
+        if row["must_change_pin"]:
+            raise HTTPException(status_code=409, detail="Set a new PIN before continuing.")
+        failed = int(row["failed_attempts"])
+        if failed >= 3:
+            raise HTTPException(status_code=423, detail="PIN access is locked. Sign in again to restore access.")
+        if _pin_matches(payload.pin, row["pin_salt"], row["pin_hash"]):
+            return {"success": True, "attempts_remaining": max(0, 3 - failed), "locked": False}
+        failed += 1
+        conn.execute(text("UPDATE myfi_pin_security SET failed_attempts = :failed, updated_at = now() WHERE user_id = :user_id"),
+                     {"failed": failed, "user_id": user_id})
+        if failed >= 3:
+            conn.execute(text("UPDATE myfi_auth_sessions SET revoked_at = now() WHERE user_id = :user_id AND revoked_at IS NULL"),
+                         {"user_id": user_id})
+            conn.execute(text("UPDATE myfi_pin_security SET revoked_before = date_trunc('second', now()), updated_at = now() WHERE user_id = :user_id"),
+                         {"user_id": user_id})
+    return {"success": False, "attempts_remaining": max(0, 3 - failed), "locked": failed >= 3}
+
+
+@app.post("/api/security/pin/reset")
+def reset_accounts_pin(request: Request):
+    user_id = request.state.auth_user_id
+    with engine.begin() as conn:
+        row = conn.execute(text("SELECT must_change_pin FROM myfi_pin_security WHERE user_id = :user_id FOR UPDATE"),
+                           {"user_id": user_id}).mappings().one()
+        if row["must_change_pin"]:
+            raise HTTPException(status_code=409, detail="PIN recovery is already pending. Set your new PIN first.")
+        conn.execute(text("UPDATE myfi_pin_security SET failed_attempts = 3, revoked_before = date_trunc('second', now()), updated_at = now() WHERE user_id = :user_id"),
+                     {"user_id": user_id})
+        conn.execute(text("UPDATE myfi_auth_sessions SET revoked_at = now() WHERE user_id = :user_id AND revoked_at IS NULL"),
+                     {"user_id": user_id})
+    return {"success": True, "all_sessions_invalidated": True, "sign_in_required": True}
+
+
+@app.post("/api/security/pin")
+def update_accounts_pin(payload: PinUpdateIn, request: Request):
+    user_id = request.state.auth_user_id
+    current_session_id = request.state.auth_session_id
+    salt = secrets.token_hex(16)
+    pin_hash = _pin_digest(payload.pin, salt)
+    with engine.begin() as conn:
+        row = conn.execute(
+            text("SELECT pin_salt, pin_hash, failed_attempts, must_change_pin FROM myfi_pin_security WHERE user_id = :user_id FOR UPDATE"),
+            {"user_id": user_id}
+        ).mappings().one()
+        must_change_pin = bool(row["must_change_pin"])
+        invalid_current_pin = False
+        if payload.recovery:
+            if not must_change_pin:
+                raise HTTPException(status_code=409, detail="PIN recovery is not pending.")
+        else:
+            if must_change_pin:
+                raise HTTPException(status_code=409, detail="Complete the required PIN recovery first.")
+            if int(row["failed_attempts"]) >= 3:
+                raise HTTPException(status_code=423, detail="PIN access is locked. Sign in again before changing the PIN.")
+            if not payload.current_pin or not _pin_matches(payload.current_pin, row["pin_salt"], row["pin_hash"]):
+                failed = min(3, int(row["failed_attempts"]) + 1)
+                conn.execute(text("UPDATE myfi_pin_security SET failed_attempts = :failed, updated_at = now() WHERE user_id = :user_id"),
+                             {"failed": failed, "user_id": user_id})
+                if failed >= 3:
+                    conn.execute(text("UPDATE myfi_auth_sessions SET revoked_at = now() WHERE user_id = :user_id AND revoked_at IS NULL"),
+                                 {"user_id": user_id})
+                    conn.execute(text("UPDATE myfi_pin_security SET revoked_before = date_trunc('second', now()), updated_at = now() WHERE user_id = :user_id"),
+                                 {"user_id": user_id})
+                invalid_current_pin = True
+        if not invalid_current_pin:
+            conn.execute(text("""
+                UPDATE myfi_pin_security
+                SET pin_salt = :salt, pin_hash = :pin_hash, must_change_pin = FALSE, updated_at = now()
+                WHERE user_id = :user_id
+            """), {"salt": salt, "pin_hash": pin_hash, "user_id": user_id})
+            conn.execute(text("""
+                UPDATE myfi_auth_sessions SET revoked_at = now()
+                WHERE user_id = :user_id AND session_id <> :session_id AND revoked_at IS NULL
+            """), {"user_id": user_id, "session_id": current_session_id})
+            conn.execute(text("UPDATE myfi_pin_security SET revoked_before = date_trunc('second', now()), updated_at = now() WHERE user_id = :user_id"),
+                         {"user_id": user_id})
+    if invalid_current_pin:
+        if failed >= 3:
+            raise HTTPException(status_code=423, detail="Incorrect current PIN. All sessions have been signed out.")
+        raise HTTPException(status_code=400, detail="The current PIN is incorrect.")
+    return {"success": True, "other_sessions_invalidated": True, "accounts_locked": True}
+
 
 @app.get("/api/health")
 def health(db: Session = Depends(get_db)):
