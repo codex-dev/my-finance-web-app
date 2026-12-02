@@ -6,8 +6,9 @@ export const RELEASE_NOTES = [
   { version: '1.13.0', title: 'Shared PIN security and multi-device session protection', changes: [
     "Moved the Accounts PIN from browser storage to the authenticated MyFi backend, using salted scrypt hashes that are never returned to the frontend.",
     "Added one account-wide failed PIN attempt counter shared across devices; successful PIN unlocks and ordinary logins do not reset it.",
-    "Three incorrect PIN attempts revoke all registered sessions. A subsequent successful login resets the counter, and Accounts still requires PIN verification.",
-    "PIN updates require the current PIN, preserve the updating device's session, and invalidate other sessions.",
+    "Three incorrect PIN attempts revoke all registered sessions. A subsequent successful login resets the counter and requires a new PIN before any app feature can be used.",
+    "New accounts start with the default PIN 0000. Settings changes require the current PIN; Reset PIN signs out all sessions and starts mandatory PIN recovery on the next sign-in.",
+    "PIN changes preserve the current session, invalidate other sessions, and lock Accounts on the device that made the change.",
     "Added periodic session validation so devices discover revocation and return to sign-in on their next security check."
   ]},
 
