@@ -3780,3 +3780,19 @@ img, svg, canvas, video { max-width:100%; }
  .accounts-lock-toolbar .button { flex:1; }
  .accounts-pin-lock { margin:16px auto 20px; }
 }
+
+/* Settings layout refinements and PIN-protected preference updates. */
+.settings-heading { align-items:center; }
+.accounts-pin-settings-heading { width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px; }
+.accounts-pin-settings-heading .settings-preference-title { min-width:0; }
+.accounts-pin-settings-heading .settings-action { flex-shrink:0; }
+.accounts-pin-settings-form .password-input-wrap input { min-height:50px;padding-top:13px;padding-bottom:13px; }
+.accounts-lock-duration-form { width:100%;display:grid;gap:12px; }
+.accounts-lock-duration-form .password-field-label { width:100%;display:grid;gap:7px;color:var(--text-secondary);font-size:11px;font-weight:700; }
+.accounts-lock-duration-form .password-input-wrap { width:100%; }
+.accounts-lock-duration-form .password-input-wrap input { width:100%;min-width:0;min-height:48px;padding-top:12px;padding-bottom:12px; }
+.accounts-lock-duration-form .settings-action { justify-self:start; }
+.accounts-lock-duration-form .form-error,.accounts-lock-duration-form .pin-settings-success { margin:0;font-size:11px; }
+@media(max-width:560px) {
+ .accounts-pin-settings-heading { align-items:flex-start;flex-direction:column; }
+}
