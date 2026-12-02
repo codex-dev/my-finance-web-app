@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS public.myfi_pin_security (
     pin_salt text,
     pin_hash text,
     failed_attempts integer NOT NULL DEFAULT 0 CHECK (failed_attempts BETWEEN 0 AND 3),
+    revoked_before timestamptz,
     updated_at timestamptz NOT NULL DEFAULT now()
 );
 
