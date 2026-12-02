@@ -236,7 +236,7 @@ async def verify_supabase_session(request: Request, call_next):
                 ).mappings().one()
                 issued_at = int(claims.get("iat", 0))
                 revoked_before = security["revoked_before"]
-                if revoked_before is not None and datetime.fromtimestamp(issued_at) < revoked_before.replace(tzinfo=None):
+                if revoked_before is not None and datetime.utcfromtimestamp(issued_at) < revoked_before.replace(tzinfo=None):
                     raise HTTPException(status_code=401, detail="This session was invalidated by a security change. Please sign in again.")
                 if int(security["failed_attempts"]) >= 3:
                     conn.execute(text("""
