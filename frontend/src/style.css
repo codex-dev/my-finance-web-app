@@ -1143,7 +1143,7 @@ body,button,input,select,textarea { font-family: inherit; }
 .font-size-control { width:100%; display:flex; flex-direction:column; gap:8px; }
 .font-size-control label { display:flex; justify-content:space-between; align-items:center; color:var(--text-secondary); font-size:12px; }
 .font-size-control label strong { color:var(--text-strong); font-variant-numeric:tabular-nums; }
-.font-size-control input[type="range"] { width:100%; accent-color:var(--accent); cursor:pointer; }
+.font-size-control input[type="range"] { width:100%; accent-color:var(--accent-text); cursor:pointer; }
 .font-size-range { display:flex; justify-content:space-between; color:var(--text-muted); font-size:10px; }
 .font-scan-message { width:100%; margin:0; color:var(--text-muted); font-size:11px; line-height:1.45; overflow-wrap:anywhere; }
 
@@ -3754,10 +3754,10 @@ img, svg, canvas, video { max-width:100%; }
 .accounts-pin-lock-heading p { margin:0;color:var(--text-secondary);font-size:12px;line-height:1.5; }
 .accounts-pin-digits { display:grid;grid-template-columns:repeat(4,48px);gap:12px;margin:23px 0 18px; }
 .accounts-pin-digits span { height:48px;display:grid;place-items:center;border:1.5px solid var(--border-strong);border-radius:9px;color:var(--accent-text);font-size:25px;line-height:1; }
-.accounts-pin-digits span.filled { border-color:var(--accent);background:var(--surface-muted); }
+.accounts-pin-digits span.filled { border-color:var(--accent-text);background:var(--surface-muted); }
 .accounts-pin-pad { display:grid;grid-template-columns:repeat(3,68px);gap:10px; }
 .accounts-pin-key { height:54px;display:grid;place-items:center;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text-strong);font-size:19px;font-weight:700; }
-.accounts-pin-key:hover { border-color:var(--accent);background:var(--surface-muted); }
+.accounts-pin-key:hover { border-color:var(--accent-text);background:var(--surface-muted); }
 .accounts-pin-key-placeholder { display:block; }
 .accounts-pin-error { width:100%;margin:14px 0 0;color:#c43e38;font-size:12px;font-weight:600; }
 .accounts-pin-submit { width:100%;margin-top:17px; }
