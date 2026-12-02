@@ -3522,3 +3522,83 @@ img, svg, canvas, video { max-width:100%; }
 :root[data-theme="dark"] .modal .form .form-grid.date-time-fields input[type="time"] {
   color-scheme: dark;
 }
+
+
+/* Match transaction Date/Time field widths to the Account/Amount row.
+   That row uses two equal minmax(0,1fr) columns and a 10px gap on mobile.
+   Apply the same track sizing to the Date/Time grid in both orientations;
+   override older portrait single-column rules without touching other forms. */
+@media screen and (max-width: 760px) {
+  .modal .form > .form-grid.date-time-fields,
+  .modal .form .form-grid.date-time-fields {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    grid-template-rows: auto !important;
+    grid-auto-flow: row !important;
+    align-items: end !important;
+    justify-items: stretch !important;
+    column-gap: 10px !important;
+    row-gap: 0 !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+
+  .modal .form .form-grid.date-time-fields > .date-time-picker {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-self: stretch !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-inline-size: 0 !important;
+    max-inline-size: 100% !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+
+  .modal .form .form-grid.date-time-fields > .date-time-picker > input[type="date"],
+  .modal .form .form-grid.date-time-fields > .date-time-picker > input[type="time"] {
+    display: block !important;
+    flex: 0 1 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-inline-size: 0 !important;
+    max-inline-size: 100% !important;
+    inline-size: 100% !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+  }
+}
+
+/* Retain the same two-column sizing on narrow landscape phones whose CSS
+   viewport can be wider than 760px due to device scaling. */
+@media screen and (min-width: 761px) and (max-width: 1024px) and (max-height: 600px) and (orientation: landscape) {
+  .modal .form > .form-grid.date-time-fields,
+  .modal .form .form-grid.date-time-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    column-gap: 10px !important;
+    row-gap: 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .modal .form .form-grid.date-time-fields > .date-time-picker,
+  .modal .form .form-grid.date-time-fields > .date-time-picker > input[type="date"],
+  .modal .form .form-grid.date-time-fields > .date-time-picker > input[type="time"] {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+}
