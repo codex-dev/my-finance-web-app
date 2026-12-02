@@ -3376,27 +3376,50 @@ img, svg, canvas, video { max-width:100%; }
 
 
 
-/* Final, consolidated transaction/pending date-time styling.
-   Keep Date and Time side-by-side on mobile in BOTH orientations. Each column
-   has an explicitly calculated half-width after the inter-column gap, and
-   native controls are constrained to that column to prevent overflow. */
+
+
+/* Final transaction/pending form corrections.
+   Prevent mobile browser text autosizing from enlarging form labels after
+   orientation changes. These are the direct labels containing Category,
+   Description/Reason and Tags. Keep control text sizing independent. */
+.modal .form > label:not(.date-time-picker) {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  -webkit-text-size-adjust: none !important;
+  text-size-adjust: none !important;
+}
+.modal .form > label:not(.date-time-picker) > span,
+.modal .form > label:not(.date-time-picker) > .form-label-row,
+.modal .form > label:not(.date-time-picker) > .form-label-row > span {
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+  -webkit-text-size-adjust: none !important;
+  text-size-adjust: none !important;
+}
+
+/* Date/Time fields: retain the existing side-by-side mobile layout.
+   Use equal flexible grid tracks rather than calculated pixel widths.
+   Crucially, do not clip the grid, field wrappers, native input borders,
+   or native date/time segments. */
 .modal .form .form-grid.date-time-fields {
   display: grid !important;
   grid-column: 1 / -1 !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
   align-items: end !important;
   justify-items: stretch !important;
-  column-gap: 10px !important;
+  column-gap: 12px !important;
   row-gap: 0 !important;
   width: 100% !important;
   min-width: 0 !important;
   max-width: 100% !important;
+  overflow: visible !important;
   box-sizing: border-box !important;
 }
 
 .modal .form .form-grid.date-time-fields > .date-time-picker {
   display: flex !important;
-  flex: 0 0 auto !important;
+  flex: 0 1 auto !important;
   flex-direction: column !important;
   align-items: stretch !important;
   justify-self: stretch !important;
@@ -3406,7 +3429,7 @@ img, svg, canvas, video { max-width:100%; }
   min-inline-size: 0 !important;
   max-inline-size: 100% !important;
   margin: 0 !important;
-  overflow: hidden !important;
+  overflow: visible !important;
   box-sizing: border-box !important;
 }
 
@@ -3417,6 +3440,8 @@ img, svg, canvas, video { max-width:100%; }
   font-size: 11px !important;
   font-weight: 700 !important;
   line-height: 1.2 !important;
+  -webkit-text-size-adjust: none !important;
+  text-size-adjust: none !important;
 }
 
 .modal .form .form-grid.date-time-fields > .date-time-picker > input[type="date"],
@@ -3430,30 +3455,26 @@ img, svg, canvas, video { max-width:100%; }
   max-width: 100% !important;
   min-inline-size: 0 !important;
   max-inline-size: 100% !important;
-  inline-size: 100% !important;
   height: 40px !important;
   min-height: 40px !important;
   max-height: 40px !important;
-  block-size: 40px !important;
   box-sizing: border-box !important;
   margin: 0 !important;
-  padding: 0 4px !important;
-  overflow: hidden !important;
+  padding: 0 8px !important;
+  overflow: visible !important;
   font-size: 12px !important;
-  line-height: 40px !important;
+  line-height: normal !important;
   text-align: center !important;
   text-align-last: center !important;
 }
 
-/* The native editable value and segments get identical vertical/horizontal
-   centering for date AND time. */
+/* Center native values without clipping the editable segments or border. */
 .modal .form .form-grid.date-time-fields input[type="date"]::-webkit-date-and-time-value,
 .modal .form .form-grid.date-time-fields input[type="time"]::-webkit-date-and-time-value {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   width: 100% !important;
-  height: 100% !important;
   min-width: 0 !important;
   min-height: 100% !important;
   margin: 0 auto !important;
@@ -3470,68 +3491,30 @@ img, svg, canvas, video { max-width:100%; }
   justify-content: center !important;
   min-width: 0 !important;
   max-width: 100% !important;
-  height: 100% !important;
   min-height: 100% !important;
   margin: 0 auto !important;
   padding: 0 !important;
-  overflow: hidden !important;
+  overflow: visible !important;
   text-align: center !important;
 }
 
-/* Mobile: use the exact same two-column geometry as Account/Amount rows. */
+/* On narrow phones, match the compact two-column Account/Amount geometry.
+   The same rule works in portrait and landscape, so rotation does not cause
+   a second layout or a width jump. */
 @media screen and (max-width: 1024px) {
   .modal .form .form-grid.date-time-fields {
-    grid-template-columns:
-      minmax(0, calc((100% - 10px) / 2))
-      minmax(0, calc((100% - 10px) / 2)) !important;
-    column-gap: 10px !important;
-    width: 100% !important;
-    max-width: 100% !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    column-gap: 12px !important;
+    row-gap: 0 !important;
+    overflow: visible !important;
   }
-
   .modal .form .form-grid.date-time-fields > .date-time-picker,
   .modal .form .form-grid.date-time-fields > .date-time-picker > input[type="date"],
   .modal .form .form-grid.date-time-fields > .date-time-picker > input[type="time"] {
     min-width: 0 !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
-  }
-}
-
-/* Landscape phones: constrain each native input to its fixed half-width.
-   This prevents the browser's intrinsic date/time width from expanding the
-   grid track or allowing adjacent fields to overlap. */
-@media screen and (max-width: 1200px) and (max-height: 700px) and (orientation: landscape) {
-  .modal .form .form-grid.date-time-fields {
-    grid-template-columns:
-      minmax(0, calc((100% - 12px) / 2))
-      minmax(0, calc((100% - 12px) / 2)) !important;
-    column-gap: 12px !important;
-    row-gap: 0 !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    overflow: hidden !important;
-  }
-
-  .modal .form .form-grid.date-time-fields > .date-time-picker {
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    overflow: hidden !important;
-  }
-
-  .modal .form .form-grid.date-time-fields > .date-time-picker > input[type="date"],
-  .modal .form .form-grid.date-time-fields > .date-time-picker > input[type="time"] {
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    min-inline-size: 0 !important;
-    max-inline-size: 100% !important;
-    inline-size: 100% !important;
-    padding-left: 3px !important;
-    padding-right: 3px !important;
-    overflow: hidden !important;
+    overflow: visible !important;
   }
 }
 
