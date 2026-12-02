@@ -80,6 +80,8 @@ select option { text-transform: capitalize; }
 .password-toggle{position:absolute;right:7px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:7px;background:transparent;color:#718097;cursor:pointer}
 .password-toggle:hover{background:#edf2fa;color:#304c85}
 .password-field-label{min-width:0}
+.accounts-pin-settings-form .password-input-wrap input{min-height:50px;padding-top:12px!important;padding-bottom:12px!important}
+.accounts-pin-settings-form .password-input-wrap{min-height:50px}
 .password-strength{display:grid;gap:5px;margin-top:2px}
 .password-strength-track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 .password-strength-track span{height:5px;border-radius:8px;background:#e5e9f0;transition:background .15s ease}
@@ -1003,7 +1005,7 @@ tbody tr.duplicate-highlight, tbody tr.duplicate-highlight:hover { animation: du
 
 /* Settings, release notes and typography preferences */
 :root[data-theme="dark"] .settings-page { color: var(--text); }
-.settings-heading { display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px; }
+.settings-heading { display:flex;align-items:center;justify-content:flex-end;gap:16px;margin-bottom:20px; }
 .settings-heading h3 { margin:0 0 6px; }
 .settings-heading .panel-description { margin:0; }
 .release-notes-button { flex-shrink:0; }
