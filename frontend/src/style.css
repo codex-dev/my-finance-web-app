@@ -3259,3 +3259,98 @@ img, svg, canvas, video { max-width:100%; }
     text-align: center !important;
   }
 }
+
+
+/* Consistent currency field surface in dark mode: symbol and input share one background. */
+:root[data-theme="dark"] .money-input-wrap {
+  background: #111827 !important;
+  border-color: #4b5563 !important;
+}
+:root[data-theme="dark"] .money-input-symbol {
+  background: transparent !important;
+  color: #cbd5e1 !important;
+}
+:root[data-theme="dark"] .money-input-wrap .money-input {
+  background: transparent !important;
+  color: #e5e7eb !important;
+}
+
+/* Mobile landscape: date/time controls match the account field dimensions.
+   Use the same width/height hardening as chart-filter native date controls so
+   mobile browser intrinsic sizing does not override the form layout. */
+@media (max-width: 760px) and (orientation: landscape) {
+  .modal .form-grid.date-time-fields,
+  .modal .date-time-fields {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: end !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .modal .form-grid.date-time-fields > .date-time-picker,
+  .modal .date-time-fields > .date-time-picker {
+    display: block !important;
+    grid-column: auto !important;
+    flex: 1 1 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-inline-size: 0 !important;
+    max-inline-size: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .modal .date-time-fields > .date-time-picker input[type="date"],
+  .modal .date-time-fields > .date-time-picker input[type="time"] {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-inline-size: 0 !important;
+    max-inline-size: 100% !important;
+    inline-size: 100% !important;
+    block-size: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 0 8px !important;
+    font-size: 12px !important;
+    line-height: 40px !important;
+    vertical-align: middle !important;
+    text-align: center !important;
+    text-align-last: center !important;
+    -webkit-appearance: none !important;
+    appearance: none !important;
+  }
+  .modal .date-time-fields input[type="date"]::-webkit-date-and-time-value,
+  .modal .date-time-fields input[type="time"]::-webkit-date-and-time-value {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 100% !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    text-align: center !important;
+  }
+  .modal .date-time-fields input[type="date"]::-webkit-datetime-edit,
+  .modal .date-time-fields input[type="time"]::-webkit-datetime-edit,
+  .modal .date-time-fields input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+  .modal .date-time-fields input[type="time"]::-webkit-datetime-edit-fields-wrapper {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 0 !important;
+    min-height: 100% !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    text-align: center !important;
+  }
+  :root[data-theme="dark"] .modal .date-time-fields input[type="date"],
+  :root[data-theme="dark"] .modal .date-time-fields input[type="time"] {
+    color-scheme: dark !important;
+  }
+}
