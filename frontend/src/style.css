@@ -3169,3 +3169,93 @@ img, svg, canvas, video { max-width:100%; }
 @media (max-width: 380px) {
   .accounts-heading-actions { align-items:flex-start; flex-direction:column; }
 }
+
+
+/* Transaction amount validation and native date/time controls. */
+.balance-inline-error {
+  margin-top: 5px;
+  color: #c62828;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+:root[data-theme="dark"] .money-input-wrap {
+  background: #111827;
+  border-color: #4b5563;
+}
+:root[data-theme="dark"] .money-input-symbol {
+  color: #cbd5e1;
+}
+:root[data-theme="dark"] .money-input-wrap:focus-within {
+  border-color: #829cf0;
+  box-shadow: 0 0 0 3px #829cf033;
+}
+
+/* In mobile landscape, keep Date and Time in two equal, bounded columns.
+   Normalize the native input box and WebKit's editable value separately:
+   the latter controls vertical alignment in Chromium/WebKit browsers. */
+@media (max-width: 760px) and (orientation: landscape) {
+  .modal .form-grid.date-time-fields {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: end !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .modal .form-grid.date-time-fields > .date-time-picker {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  .modal .form-grid.date-time-fields > .date-time-picker input[type="date"],
+  .modal .form-grid.date-time-fields > .date-time-picker input[type="time"] {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    max-height: 40px !important;
+    box-sizing: border-box !important;
+    padding: 0 6px !important;
+    line-height: 40px !important;
+    text-align: center !important;
+    text-align-last: center !important;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] .modal .form-grid.date-time-fields input[type="date"],
+  :root[data-theme="dark"] .modal .form-grid.date-time-fields input[type="time"] {
+    color-scheme: dark;
+  }
+  .modal .form-grid.date-time-fields input[type="date"]::-webkit-date-and-time-value,
+  .modal .form-grid.date-time-fields input[type="time"]::-webkit-date-and-time-value {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 100% !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    text-align: center !important;
+  }
+  .modal .form-grid.date-time-fields input[type="date"]::-webkit-datetime-edit,
+  .modal .form-grid.date-time-fields input[type="time"]::-webkit-datetime-edit,
+  .modal .form-grid.date-time-fields input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+  .modal .form-grid.date-time-fields input[type="time"]::-webkit-datetime-edit-fields-wrapper {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 0 !important;
+    min-height: 100% !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    text-align: center !important;
+  }
+}
