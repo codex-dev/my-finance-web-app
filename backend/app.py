@@ -481,23 +481,43 @@ def update_accounts_pin(payload: PinUpdateIn, request: Request):
             text("SELECT pin_salt, pin_hash, failed_attempts FROM myfi_pin_security WHERE user_id = :user_id FOR UPDATE"),
             {"user_id": user_id}
         ).mappings().one()
-        if row["pin_hash"]:
-            if not payload.current_pin or not _pin_matches(payload.current_pin, row["pin_salt"], row["pin_hash"]):
-                raise HTTPException(status_code=400, detail="The current PIN is incorrect.")
-        conn.execute(text("""
-            UPDATE myfi_pin_security
-            SET pin_salt = :salt, pin_hash = :pin_hash, updated_at = now()
-            WHERE user_id = :user_id
-        """), {"salt": salt, "pin_hash": pin_hash, "user_id": user_id})
-        # Preserve the session that changed the PIN; revoke all other sessions.
-        conn.execute(text("""
-            UPDATE myfi_auth_sessions SET revoked_at = now()
-            WHERE user_id = :user_id AND session_id <> :session_id AND revoked_at IS NULL
-        """), {"user_id": user_id, "session_id": current_session_id})
-        conn.execute(text("""
-            UPDATE myfi_pin_security SET revoked_before = now(), updated_at = now()
-            WHERE user_id = :user_id
-        """), {"user_id": user_id})
+        invalid_current_pin = bool(row["pin_hash"]) and (
+            not payload.current_pin or not _pin_matches(payload.current_pin, row["pin_salt"], row["pin_hash"])
+        )
+        if invalid_current_pin:
+            failed = min(3, int(row["failed_attempts"]) + 1)
+            conn.execute(text("""
+                UPDATE myfi_pin_security SET failed_attempts = :failed, updated_at = now()
+                WHERE user_id = :user_id
+            """), {"failed": failed, "user_id": user_id})
+            if failed >= 3:
+                conn.execute(text("""
+                    UPDATE myfi_auth_sessions SET revoked_at = now()
+                    WHERE user_id = :user_id AND revoked_at IS NULL
+                """), {"user_id": user_id})
+                conn.execute(text("""
+                    UPDATE myfi_pin_security SET revoked_before = now(), updated_at = now()
+                    WHERE user_id = :user_id
+                """), {"user_id": user_id})
+        else:
+            conn.execute(text("""
+                UPDATE myfi_pin_security
+                SET pin_salt = :salt, pin_hash = :pin_hash, updated_at = now()
+                WHERE user_id = :user_id
+            """), {"salt": salt, "pin_hash": pin_hash, "user_id": user_id})
+            # Preserve the session that changed the PIN; revoke all other sessions.
+            conn.execute(text("""
+                UPDATE myfi_auth_sessions SET revoked_at = now()
+                WHERE user_id = :user_id AND session_id <> :session_id AND revoked_at IS NULL
+            """), {"user_id": user_id, "session_id": current_session_id})
+            conn.execute(text("""
+                UPDATE myfi_pin_security SET revoked_before = now(), updated_at = now()
+                WHERE user_id = :user_id
+            """), {"user_id": user_id})
+    if invalid_current_pin:
+        if failed >= 3:
+            raise HTTPException(status_code=423, detail="Incorrect current PIN. All sessions have been signed out.")
+        raise HTTPException(status_code=400, detail="The current PIN is incorrect.")
     return {"success": True, "other_sessions_invalidated": True}
 
 @app.get("/api/health")
