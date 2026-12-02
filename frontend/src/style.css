@@ -3118,3 +3118,26 @@ img, svg, canvas, video { max-width:100%; }
     gap:5px;
   }
 }
+
+/* Dashboard Total Wealth tile: visibility control sits in the top-right corner. */
+.total-wealth-card .metric-top {
+  min-height: 34px;
+}
+.total-wealth-card .total-wealth-visibility {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: #697586;
+}
+.total-wealth-card .total-wealth-visibility:hover {
+  background: #edf2ff;
+  color: #456bd5;
+}
+:root[data-theme="dark"] .total-wealth-card .total-wealth-visibility {
+  color: #cbd5e1;
+}
+:root[data-theme="dark"] .total-wealth-card .total-wealth-visibility:hover {
+  background: #293b60;
+  color: #b6c8ff;
+}
