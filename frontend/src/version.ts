@@ -1,43 +1,47 @@
-export const APP_VERSION = '1.6.5';
+export const APP_VERSION = '1.11.1';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
-  { version: '1.6.5', title: 'Dashboard category chart and mobile layout', changes: [
-    "Updated the dashboard spending pie chart to combine subcategory expenses under their main parent categories before ranking the top eight categories.",
+  { version: '1.11.1', title: 'Transaction form fixes and mobile layout refinements (PRs #40–#47)', changes: [
+    "Added insufficient-balance feedback for expense amounts and transfer debits, preventing submission when the source account cannot cover the requested amount.",
+    "Made balance validation edit-aware so an existing transaction's original amount is accounted for while editing.",
+    "Limited amount entry to two decimal places and corrected dark-mode currency symbol surfaces.",
+    "Refined date and time controls in Add Transaction and Add Pending Transaction for mobile portrait and landscape, preserving equal widths, visible borders, centered values and consistent spacing.",
+    "Standardized affected form label sizes, removed the pending-tags helper text and applied the proven flex-based sizing approach to modal date/time controls."
+  ]},
+  { version: '1.11.0', title: 'Dashboard Total Wealth and transaction workflow improvements (PRs #38, #39)', changes: [
+    "Added a Total Wealth dashboard tile after Total Expenses, combining account balances in LKR and rounding the result to two decimal places.",
+    "Moved Total Wealth visibility to a persistent Show Total Wealth checkbox in Accounts, before Add Account.",
+    "Removed account balances from the transfer account selectors.",
+    "Improved mobile transaction and pending forms with paired account/amount fields, paired transfer account and debit/credit fields, and centered date/time values.",
+    "Added live currency symbols and thousands separators to amount entry while retaining numeric values for transaction processing."
+  ]},
+  { version: '1.10.1', title: 'Dashboard category chart refinements (PRs #36, #37)', changes: [
+    "Updated the dashboard spending pie chart to aggregate subcategory expenses under their main parent categories before ranking the top eight categories.",
     "Improved the category legend for narrow portrait mobile screens with a responsive two-column layout and wrapping labels that stay within the chart panel."
   ]},
-  { version: '1.6.4', title: 'LKR equivalents and typography preferences', changes: [
+  { version: '1.10.0', title: 'LKR equivalents and exchange rates (PR #7)', changes: [
     "Added supplementary LKR equivalents beside foreign-currency amounts in read-only views, including accounts, transactions, pending records, selection summaries and chart values.",
-    "Kept all editable amount fields in their original account or transaction currency.",
-    "Added daily LKR-based exchange rates with local caching, offline fallback and provider attribution. Converted values are indicative and use the latest available daily rates.",
-    "Replaced local font discovery with a curated set of free monospaced fonts: JetBrains Mono, Fira Code, Source Code Pro, IBM Plex Mono, Roboto Mono and Ubuntu Mono.",
-    "Corrected font scaling so inherited text is scaled consistently while preserving the selected size across dynamically rendered elements.",
-    "Persisted font family and font size preferences with validated defaults."
+    "Kept editable amount fields in their original account or transaction currency.",
+    "Added daily LKR-based exchange rates with local caching, offline fallback and provider attribution. Converted values are indicative and use the latest available daily rates."
   ]},
-  { version: '1.6.3', title: 'Chart category grouping and typography refinements', changes: [
-    "Updated font-size scaling so existing and dynamically rendered interface text elements respond to the selected size instead of relying only on inherited body text.",
+  { version: '1.9.0', title: 'Chart category grouping and typography refinements (PR #6)', changes: [
+    "Updated font-size scaling so existing and dynamically rendered interface text respond consistently to the selected size.",
     "Changed the Expenses by category pie chart to aggregate subcategory transactions into their main parent categories.",
-    "Moved the expense chart category index into a dedicated wrapping legend below the pie chart, keeping labels inside the chart card boundaries.",
-    "Removed the unreliable canvas-width test that incorrectly excluded some installed monospaced font families from the local font selector.",
-    "The installed-font selector now lists all font families returned by the browser's local font permission, including monospaced choices."
+    "Moved the expense chart category index into a dedicated wrapping legend below the pie chart.",
+    "Improved installed-font discovery so available monospaced font families are not incorrectly excluded."
   ]},
-
-  { version: '1.6.2', title: 'Sidebar branding and typography controls', changes: [
-    "Moved the current application version beneath the My Finance name in the sidebar and removed the duplicate version display from the bottom of the sidebar.",
-    "Removed the Release notes button from the top-right of the Settings heading; release history remains accessible through the Application settings card.",
-    "Replaced the fixed list of hosted monospaced fonts with discovery of font families installed locally on the user's PC, subject to browser permission and support.",
-    "Added a font-size slider with a displayed pixel value and a practical 12–20px range.",
-    "Persisted the selected installed font and font-size preference locally on the device."
+  { version: '1.8.0', title: 'Sidebar branding and typography controls (PR #5)', changes: [
+    "Moved the current application version beneath the My Finance name in the sidebar and removed the duplicate version display.",
+    "Moved access to release notes into the Application settings card.",
+    "Added installed-font selection, a font-size slider and persistent local typography preferences."
   ]},
-
-  { version: '1.6.1', title: 'Settings layout and typography improvements', changes: [
-    "Added a searchable Settings interface so preferences can be found by name or related keywords.",
-    "Reorganized Settings into a responsive three-column grid of separate preference cards, with fewer columns on smaller screens.",
-    "Replaced the previous proportional and serif font choices with popular monospaced typefaces: JetBrains Mono, Fira Code, Source Code Pro, IBM Plex Mono, Roboto Mono and Ubuntu Mono, while retaining the system default.",
-    "Added hosted font resources with local monospace fallbacks so selected typefaces can render even when a font is not installed on the device.",
-    "Corrected transaction-table category and subcategory label contrast in dark mode independently of category colours configured for light mode."
-  ]},
+  { version: '1.7.0', title: 'Settings search, layout and typography (PRs #3, #4)', changes: [
+    "Added searchable Settings and reorganized preferences into a responsive grid of separate cards.",
+    "Introduced curated monospaced font choices with hosted font resources and local fallbacks.",
+    "Corrected transaction-table category and subcategory label contrast in dark mode."
+  ]}
 
   { version: '1.6.0', title: 'Preferences, versioning and accessibility refinements', changes: [
     "Introduced semantic application versioning using the MAJOR.MINOR.PATCH format and synchronized the frontend package version.",
