@@ -41,8 +41,7 @@ export const RELEASE_NOTES = [
     "Added searchable Settings and reorganized preferences into a responsive grid of separate cards.",
     "Introduced curated monospaced font choices with hosted font resources and local fallbacks.",
     "Corrected transaction-table category and subcategory label contrast in dark mode."
-  ]}
-
+  ]},
   { version: '1.6.0', title: 'Preferences, versioning and accessibility refinements', changes: [
     "Introduced semantic application versioning using the MAJOR.MINOR.PATCH format and synchronized the frontend package version.",
     "Added a Release notes action in Settings that opens a scrollable, version-grouped history, ordered from newest to oldest.",
