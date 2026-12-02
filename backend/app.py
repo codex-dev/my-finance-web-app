@@ -214,20 +214,22 @@ async def verify_supabase_session(request: Request, call_next):
         if not session_id:
             raise HTTPException(status_code=401, detail="The sign-in session is missing a security identifier. Please sign in again.")
 
-        # Initialize every account with its own salted hash of the default PIN 0000.
-        default_salt = secrets.token_hex(16)
-        default_hash = _pin_digest("0000", default_salt)
         with engine.begin() as conn:
-            conn.execute(text("""
-                INSERT INTO myfi_pin_security (user_id, pin_salt, pin_hash)
-                VALUES (:user_id, :salt, :pin_hash)
-                ON CONFLICT (user_id) DO NOTHING
-            """), {"user_id": str(user_id), "salt": default_salt, "pin_hash": default_hash})
-            conn.execute(text("""
-                UPDATE myfi_pin_security
-                SET pin_salt = :salt, pin_hash = :pin_hash, updated_at = now()
-                WHERE user_id = :user_id AND pin_hash IS NULL
-            """), {"user_id": str(user_id), "salt": default_salt, "pin_hash": default_hash})
+            # Hash the default only when this account has no initialized PIN.
+            pin_state = conn.execute(
+                text("SELECT pin_hash FROM myfi_pin_security WHERE user_id = :user_id"),
+                {"user_id": str(user_id)}
+            ).mappings().first()
+            if not pin_state or not pin_state["pin_hash"]:
+                default_salt = secrets.token_hex(16)
+                default_hash = _pin_digest("0000", default_salt)
+                conn.execute(text("""
+                    INSERT INTO myfi_pin_security (user_id, pin_salt, pin_hash)
+                    VALUES (:user_id, :salt, :pin_hash)
+                    ON CONFLICT (user_id) DO UPDATE
+                    SET pin_salt = COALESCE(myfi_pin_security.pin_salt, EXCLUDED.pin_salt),
+                        pin_hash = COALESCE(myfi_pin_security.pin_hash, EXCLUDED.pin_hash)
+                """), {"user_id": str(user_id), "salt": default_salt, "pin_hash": default_hash})
 
             existing = conn.execute(
                 text("SELECT revoked_at FROM myfi_auth_sessions WHERE session_id = :session_id AND user_id = :user_id"),
