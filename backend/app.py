@@ -231,9 +231,13 @@ async def verify_supabase_session(request: Request, call_next):
                     VALUES (:user_id) ON CONFLICT (user_id) DO NOTHING
                 """), {"user_id": str(user_id)})
                 security = conn.execute(
-                    text("SELECT failed_attempts FROM myfi_pin_security WHERE user_id = :user_id FOR UPDATE"),
+                    text("SELECT failed_attempts, revoked_before FROM myfi_pin_security WHERE user_id = :user_id FOR UPDATE"),
                     {"user_id": str(user_id)}
                 ).mappings().one()
+                issued_at = int(claims.get("iat", 0))
+                revoked_before = security["revoked_before"]
+                if revoked_before is not None and datetime.fromtimestamp(issued_at) < revoked_before.replace(tzinfo=None):
+                    raise HTTPException(status_code=401, detail="This session was invalidated by a security change. Please sign in again.")
                 if int(security["failed_attempts"]) >= 3:
                     conn.execute(text("""
                         UPDATE myfi_pin_security SET failed_attempts = 0, updated_at = now()
@@ -244,6 +248,10 @@ async def verify_supabase_session(request: Request, call_next):
                     VALUES (:session_id, :user_id)
                     ON CONFLICT (session_id) DO NOTHING
                 """), {"session_id": str(session_id), "user_id": str(user_id)})
+            conn.execute(text("""
+                UPDATE myfi_auth_sessions SET last_seen_at = now()
+                WHERE session_id = :session_id AND user_id = :user_id AND revoked_at IS NULL
+            """), {"session_id": str(session_id), "user_id": str(user_id)})
         request.state.auth_user_id = str(user_id)
         request.state.auth_session_id = str(session_id)
     except HTTPException as exc:
@@ -452,6 +460,10 @@ def verify_accounts_pin(payload: PinVerifyIn, request: Request):
                 UPDATE myfi_auth_sessions SET revoked_at = now()
                 WHERE user_id = :user_id AND revoked_at IS NULL
             """), {"user_id": user_id})
+            conn.execute(text("""
+                UPDATE myfi_pin_security SET revoked_before = now(), updated_at = now()
+                WHERE user_id = :user_id
+            """), {"user_id": user_id})
     return {"success": False, "attempts_remaining": max(0, 3 - failed), "locked": failed >= 3}
 
 @app.post("/api/security/pin")
@@ -482,6 +494,10 @@ def update_accounts_pin(payload: PinUpdateIn, request: Request):
             UPDATE myfi_auth_sessions SET revoked_at = now()
             WHERE user_id = :user_id AND session_id <> :session_id AND revoked_at IS NULL
         """), {"user_id": user_id, "session_id": current_session_id})
+        conn.execute(text("""
+            UPDATE myfi_pin_security SET revoked_before = now(), updated_at = now()
+            WHERE user_id = :user_id
+        """), {"user_id": user_id})
     return {"success": True, "other_sessions_invalidated": True}
 
 @app.get("/api/health")
