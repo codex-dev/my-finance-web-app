@@ -1,8 +1,14 @@
-export const APP_VERSION = '1.11.1';
+export const APP_VERSION = '1.12.0';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.12.0', title: 'Account privacy and PIN protection', changes: [
+    "Added a four-digit on-screen PIN lock for the Accounts section, with a number pad, digit indicators, backspace, three-attempt sign-out and automatic relocking.",
+    "Added configurable account auto-lock duration, a visible countdown, Reset and Lock Now controls, and PIN setup/update in Settings.",
+    "Added show/hide controls to password fields and clear sign-in credentials after sign-out.",
+    "Excluded hidden account balances from after-record balance details and the Total Wealth over time chart, with a Data Unavailable empty state when no eligible data remains."
+  ]},
   { version: '1.11.1', title: 'Transaction form fixes and mobile layout refinements (PRs #40–#47)', changes: [
     "Added insufficient-balance feedback for expense amounts and transfer debits, preventing submission when the source account cannot cover the requested amount.",
     "Made balance validation edit-aware so an existing transaction's original amount is accounted for while editing.",
