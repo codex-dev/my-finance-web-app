@@ -36,7 +36,7 @@ async function request<T>(path:string, init?:RequestInit):Promise<T>{
   try {
    const accessToken = await getAccessToken();
    const r=await fetch(API+path,{...init,cache:'no-store',headers:{'Content-Type':'application/json',...(accessToken?{Authorization:`Bearer ${accessToken}`}:{ }),...(init?.headers||{})}});
-   if(!r.ok){const data=await r.json().catch(()=>({detail:r.statusText}));if(r.status===401){void supabase.auth.signOut({scope:'local'});}throw new Error(data.detail||'Request failed');}
+   if(!r.ok){const data=await r.json().catch(()=>({detail:r.statusText}));if(r.status===401||r.status===423){void supabase.auth.signOut({scope:'local'});}throw new Error(data.detail||'Request failed');}
    if(r.status===204)return undefined as T;
    return await r.json();
   } catch(e) {
