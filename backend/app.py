@@ -938,7 +938,8 @@ def list_transactions(
     currencies = db.scalars(select(Transaction.currency).distinct()).all()
     transfer_currencies = db.scalars(select(Transfer.source_currency).distinct()).all()
     def major_amount(column, currency_column, codes):
-        divisor = case(*[(currency_column == code, Decimal(10) ** scale(code)) for code in codes], else_=Decimal(100))
+        divisor_cases = [(currency_column == code, Decimal(10) ** scale(code)) for code in codes]
+        divisor = case(*divisor_cases, else_=Decimal(100)) if divisor_cases else Decimal(100)
         return cast(column, Numeric) / divisor
     tx_amount = major_amount(Transaction.amount_minor, Transaction.currency, currencies)
     tr_amount = major_amount(Transfer.source_amount_minor, Transfer.source_currency, transfer_currencies)
@@ -1122,7 +1123,8 @@ def list_pending_payments(
     if date_from: filters.append(PendingPayment.due_on >= date_from)
     if date_to: filters.append(PendingPayment.due_on <= date_to)
     currencies = db.scalars(select(PendingPayment.currency).distinct()).all()
-    divisor = case(*[(PendingPayment.currency == code, Decimal(10) ** scale(code)) for code in currencies], else_=Decimal(100))
+    divisor_cases = [(PendingPayment.currency == code, Decimal(10) ** scale(code)) for code in currencies]
+    divisor = case(*divisor_cases, else_=Decimal(100)) if divisor_cases else Decimal(100)
     stored = cast(PendingPayment.amount_minor, Numeric) / divisor
     amount = case((PendingPayment.amount_value.is_not(None), cast(PendingPayment.amount_value, Numeric)), else_=stored)
     for raw, is_min in ((min_amount, True), (max_amount, False)):
