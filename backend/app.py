@@ -283,7 +283,8 @@ async def verify_supabase_session(request: Request, call_next):
         request.state.auth_session_id = str(session_id)
         request.state.must_change_pin = must_change_pin
         if must_change_pin and not (
-            (request.method == "GET" and path == "/api/security/pin")
+            (request.method == "GET" and path == "/api/security/session")
+            or (request.method == "GET" and path == "/api/security/pin")
             or (request.method == "POST" and path == "/api/security/pin")
         ):
             return Response(content='{"code":"PIN_CHANGE_REQUIRED","detail":"Set a new Accounts PIN before continuing."}', status_code=409, media_type="application/json")
@@ -496,7 +497,10 @@ def _broadcast_session_invalidation(user_id: str, scope: Literal["all", "others"
 @app.get("/api/security/session")
 def get_myfi_session_status(request: Request):
     """Confirm that the authenticated Supabase session is still an active MyFi session."""
-    return {"valid": True}
+    return {
+        "valid": True,
+        "must_change_pin": bool(getattr(request.state, "must_change_pin", False)),
+    }
 
 
 @app.get("/api/security/pin")

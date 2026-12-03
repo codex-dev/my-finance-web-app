@@ -3846,10 +3846,10 @@ img, svg, canvas, video { max-width:100%; }
 .settings-heading{justify-content:space-between;gap:12px}
 .settings-heading .settings-search{flex:1;max-width:420px;margin:0}
 .settings-heading .release-notes-button{margin-left:auto}
-.password-settings .settings-preference-copy{display:block;text-align:center}
-.password-settings .settings-preference-title{justify-content:center}
-.password-settings{align-items:center;justify-content:center}
-.password-settings .password-update-button{align-self:center;margin:0 auto}
+.password-settings .settings-preference-copy{display:block;text-align:left}
+.password-settings .settings-preference-title{justify-content:flex-start}
+.password-settings{align-items:center;justify-content:space-between}
+.password-settings .password-update-button{align-self:center;margin:0 0 0 auto}
 .accounts-pin-settings-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .accounts-pin-settings-actions .settings-action{width:100%;justify-content:center;white-space:normal}
 .password-update-form .helper{text-align:justify}
