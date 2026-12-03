@@ -3816,3 +3816,12 @@ img, svg, canvas, video { max-width:100%; }
 .accounts-pin-update-form .password-field-label{display:grid;gap:7px}
 .accounts-pin-update-form .password-input-wrap,.accounts-pin-update-form .password-input-wrap input{min-height:50px}
 :root[data-theme="dark"] .accounts-pin-update-form .helper{color:#aebbd0}
+
+
+/* Consolidated Accounts PIN and auto-lock controls. */
+.accounts-pin-settings-actions{display:flex;flex-wrap:wrap;gap:9px;width:100%;margin-top:4px}
+.accounts-pin-settings-actions .settings-action{margin:0}
+.accounts-lock-duration-form{width:100%;display:grid;gap:14px}
+.accounts-lock-duration-form .password-field-label{display:grid;gap:7px}
+.accounts-lock-duration-form .password-input-wrap,.accounts-lock-duration-form .password-input-wrap input{min-height:50px}
+:root[data-theme="dark"] .accounts-lock-duration-form .helper{color:#aebbd0}
