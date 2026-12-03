@@ -926,7 +926,9 @@ def delete_tag(tag_id: int, db: Session = Depends(get_db)):
         transfer.tags_text = "\n".join(name for name in (transfer.tags_text or "").split("\n") if name.casefold() != item.name.casefold())
     for pending in db.scalars(select(PendingPayment)).all():
         pending.tags_text = "\n".join(name for name in (pending.tags_text or "").split("\n") if name.casefold() != item.name.casefold())
-    db.delete(item); db.commit(); return Respon@app.get("/api/transactions")
+    db.delete(item); db.commit(); return Response(status_code=204)
+
+@app.get("/api/transactions")
 def list_transactions(
     q: str = "", date_from: date | None = None, date_to: date | None = None,
     min_amount: str | None = None, max_amount: str | None = None,
