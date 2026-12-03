@@ -3798,3 +3798,21 @@ img, svg, canvas, video { max-width:100%; }
 @media(max-width:560px) {
  .accounts-pin-settings-heading { align-items:flex-start;flex-direction:column; }
 }
+
+
+/* PIN dialogs use explicit theme-aware surfaces. */
+.pin-recovery-dialog{background:var(--panel,#fff);color:var(--text,#172033);border:1px solid var(--border,#e2e8f0)}
+.pin-recovery-dialog h2{color:var(--text-strong,#172033)}
+.pin-recovery-dialog p{color:var(--text-secondary,#667085)}
+.accounts-pin-update-form{gap:15px}
+.accounts-pin-update-form .password-field-label{display:grid;gap:7px}
+.accounts-pin-update-form .password-input-wrap,.accounts-pin-update-form .password-input-wrap input{min-height:50px}
+:root[data-theme="dark"] .pin-recovery-dialog{background:#1f2937!important;color:#e5e7eb!important;border-color:#475569}
+:root[data-theme="dark"] .pin-recovery-dialog h2{color:#f3f4f6!important}
+:root[data-theme="dark"] .pin-recovery-dialog p{color:#cbd5e1!important}
+:root[data-theme="dark"] .accounts-pin-update-form .helper{color:#aebbd0}
+
+.accounts-pin-update-form{gap:15px}
+.accounts-pin-update-form .password-field-label{display:grid;gap:7px}
+.accounts-pin-update-form .password-input-wrap,.accounts-pin-update-form .password-input-wrap input{min-height:50px}
+:root[data-theme="dark"] .accounts-pin-update-form .helper{color:#aebbd0}
