@@ -194,7 +194,6 @@ function FinanceApp({onLogout}:{onLogout:()=>Promise<void>}){
   const datedRecords=chartTransactions.filter(t=>t.created_at&&Number.isFinite(Date.parse(t.created_at)));
   if(!datedRecords.length)return [];
   const firstSavedAt=datedRecords.reduce((first,t)=>Date.parse(t.created_at!)<first?Date.parse(t.created_at!):first,Number.POSITIVE_INFINITY);
-  const startDate=new Date(firstSavedAt).toISOString().slice(0,10);
   const balances=new Map<number,number>();
   wealthAccounts.forEach(a=>balances.set(a.id,Number(a.opening_balance)||0));
   const points:Record<string,string|number>[]=[];
@@ -251,7 +250,7 @@ function FinanceApp({onLogout}:{onLogout:()=>Promise<void>}){
  </div>
 }
 function chartPresetInitial(){const d=new Date();const from=new Date(d.getFullYear(),d.getMonth(),1);const to=new Date(d.getFullYear(),d.getMonth()+1,0);const fmt=(x:Date)=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;return {from:fmt(from),to:fmt(to)}}
-function formatChartDate(value:string){if(/^\d{4}-\d{2}$/.test(value)){const [year,month]=value.split('-').map(Number);return new Date(year,month-1,1).toLocaleDateString(undefined,{month:'short',year:'2-digit'});}const d=new Date(value+'T00:00:00');return Number.isNaN(d.getTime())?value:d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'2-digit'});}
+function formatChartDate(value:string){if(/^\d{4}-\d{2}$/.test(value)){const [year,month]=value.split('-').map(Number);return new Date(year,month-1,1).toLocaleDateString(undefined,{month:'short',year:'2-digit'});}const hasTime=value.includes('T');const d=new Date(hasTime?value:value+'T00:00:00');return Number.isNaN(d.getTime())?value:d.toLocaleString(undefined,hasTime?{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}:{month:'short',day:'numeric',year:'2-digit'});}
 function CategoryPieTooltip({active,payload,currency,data,rates}:{active?:boolean;payload?:any[];currency:string;data:{name:string;amount:number}[];rates:Record<string,number>|null}){if(!active||!payload?.length)return null;const item=payload[0]?.payload as {name:string;amount:number};const total=data.reduce((sum,x)=>sum+x.amount,0);const percent=total?item.amount/total*100:0;return <div className="chart-tooltip"><strong>{item.name}</strong><span>{percent.toFixed(1)}%</span><b><MoneyAmount amount={item.amount} currency={currency} rates={rates}/></b></div>;}
 
 function passwordStrength(password:string){let score=0;if(password.length>=10)score++;if(password.length>=14)score++;if(/[a-z]/.test(password)&&/[A-Z]/.test(password))score++;if(/\d/.test(password))score++;if(/[^A-Za-z0-9]/.test(password))score++;const adjusted=password.length<10?Math.min(score,1):Math.min(score,4);return {score:password.length===0?0:adjusted,label:password.length===0?'Enter a password':adjusted<=1?'Weak':adjusted===2?'Fair':adjusted===3?'Good':'Strong'};}
