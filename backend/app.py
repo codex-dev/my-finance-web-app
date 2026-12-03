@@ -1001,7 +1001,7 @@ def list_transactions(
             ))
     safe_sort = sort_by if sort_by in {"date","id","type","description","account","amount"} else "date"
     safe_group = group_by if group_by in {"none","type","month","category","account"} else "none"
-    desc = sort_direction.lower() != "asc
+    desc = sort_direction.lower() != "asc"
     source_account, destination_account = aliased(Account), aliased(Account)
     tx_sort = {
         "date": (Transaction.occurred_on, Transaction.occurred_time),
@@ -1029,13 +1029,15 @@ def list_transactions(
         "category": func.coalesce(tx_category_group, "uncategorized"),
         "account": func.lower(select(Account.name).where(Account.id == Transaction.account_id).scalar_subquery()),
     }
+    group_source_account, group_destination_account = aliased(Account), aliased(Account)
+    transfer_account_group = select(func.lower(func.concat(group_source_account.name, " → ", group_destination_account.name))) \
+        .select_from(group_source_account).join(group_destination_account, group_destination_account.id == Transfer.destination_account_id) \
+        .where(group_source_account.id == Transfer.source_account_id).scalar_subquery()
     tr_group_sort = {
         "type": func.lower("transfer"),
         "month": func.to_char(Transfer.occurred_on, "YYYY-MM"),
         "category": func.lower("transfer"),
-        "account": func.lower(select(func.concat(source_account.name, " → ", destination_account.name))
-            .select_from(source_account).join(destination_account, destination_account.id == Transfer.destination_account_id)
-            .where(source_account.id == Transfer.source_account_id).scalar_subquery()),
+        "account": transfer_account_group,
     }
     tx_group_order = [tx_group_sort[safe_group].asc()] if safe_group != "none" else []
     tr_group_order = [tr_group_sort[safe_group].asc()] if safe_group != "none" else []
@@ -1210,7 +1212,7 @@ def list_pending_payments(
     sort_col = {
         "date": (PendingPayment.due_on, PendingPayment.due_time),
         "id": (PendingPayment.id,), "type": (PendingPayment.kind,),
-        "description": (func.lower(func.coalesce(PendingPayment.description, "")),),
+        "description": (func.lower(func.coalesce(PendingPayment.description, PendingPayment.kind)),),
         "amount": (amount,),
         "category": (func.coalesce(category_label, ""),),
         "status": (PendingPayment.completed_transaction_id.is_not(None),),
