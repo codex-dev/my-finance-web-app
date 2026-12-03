@@ -958,6 +958,15 @@ def list_transactions(
         raise HTTPException(422, "Minimum amount cannot exceed maximum amount")
     needle = q.strip()
     if needle:
+        uid_type, separator, uid_value = needle.upper().partition("-")
+        if separator and uid_type in {"INC", "EXP", "TRF"} and uid_value.isdigit():
+            record_id = int(uid_value)
+            if uid_type == "TRF":
+                tr_filters.append(Transfer.id == record_id)
+                tx_filters.append(Transaction.id == -1)
+            else:
+                tx_filters.extend((Transaction.id == record_id, Transaction.kind == ("income" if uid_type == "INC" else "expense")))
+                tr_filters.append(Transfer.id == -1)
         like = f"%{needle}%"
         tx_filters.append(or_(
             Transaction.description.ilike(like), Transaction.location.ilike(like),
@@ -1002,8 +1011,8 @@ def list_transactions(
     tr_stmt = select(Transfer, source_account.name, destination_account.name).join(
         source_account, Transfer.source_account_id == source_account.id
     ).join(destination_account, Transfer.destination_account_id == destination_account.id).where(*tr_filters)
-    tx_count = int(db.scalar(select(func.count()).select_from(tx_stmt.order_by(None).subquery())) or 0)
-    tr_count = int(db.scalar(select(func.count()).select_from(tr_stmt.order_by(None).subquery())) or 0)
+    tx_count = int(db.scalar(select(func.count(Transaction.id)).where(*tx_filters)) or 0)
+    tr_count = int(db.scalar(select(func.count(Transfer.id)).select_from(Transfer).join(source_account, Transfer.source_account_id == source_account.id).join(destination_account, Transfer.destination_account_id == destination_account.id).where(*tr_filters)) or 0)
     tx_rows = db.scalars(tx_stmt.order_by(*order(tx_sort), Transaction.occurred_on.desc(),
         Transaction.occurred_time.desc(), Transaction.id.desc()).limit(needed)).unique().all()
     tr_rows = db.execute(tr_stmt.order_by(*order(tr_sort), Transfer.occurred_on.desc(),
@@ -1126,6 +1135,13 @@ def list_pending_payments(
         raise HTTPException(422, "Minimum amount cannot exceed maximum amount")
     needle = q.strip()
     if needle:
+        uid_type, separator, uid_value = needle.upper().partition("-")
+        if separator and uid_type in {"INC", "EXP"} and uid_value.isdigit():
+            filters.extend((PendingPayment.id == int(uid_value), PendingPayment.kind == ("income" if uid_type == "INC" else "expense")))
+        if needle.lower() in {"completed", "done"}:
+            filters.append(PendingPayment.completed_transaction_id.is_not(None))
+        elif needle.lower() in {"pending", "not completed"}:
+            filters.append(PendingPayment.completed_transaction_id.is_(None))
         like = f"%{needle}%"
         filters.append(or_(
             cast(PendingPayment.id, String).ilike(like), PendingPayment.kind.ilike(like),
@@ -1385,6 +1401,22 @@ def report_chart_transactions(db: Session = Depends(get_db)):
     result.sort(key=lambda row: (row["occurred_on"], row.get("occurred_time", "12:00"), row["id"]))
     return result
 
+@app.get("/api/reports/chart-pending-payments")
+def report_chart_pending_payments(db: Session = Depends(get_db)):
+    """Return complete pending history for chart calculations, independently of list pagination."""
+    rows = db.execute(
+        select(PendingPayment, Account.name)
+        .outerjoin(Account, PendingPayment.account_id == Account.id)
+        .options(joinedload(PendingPayment.category).joinedload(Category.parent))
+        .order_by(PendingPayment.due_on, PendingPayment.due_time, PendingPayment.id)
+    ).all()
+    result = []
+    for item, account_name in rows:
+        row = pending_out(item)
+        row["account_name"] = account_name
+        result.append(row)
+    return result
+
 @app.get("/api/reports/summary")
 def report_summary(date_from: date | None = None, date_to: date | None = None, db: Session = Depends(get_db)):
     filters = []
@@ -1432,9 +1464,13 @@ def report_summary(date_from: date | None = None, date_to: date | None = None, d
             "amount": from_minor(int(amount or 0), currency),
         })
     expenses_by_category.sort(key=lambda item: (item["category"], item["currency"]))
+    first_income_date = db.scalar(select(func.min(Transaction.occurred_on)).where(Transaction.kind == "income"))
+    first_expense_date = db.scalar(select(func.min(Transaction.occurred_on)).where(Transaction.kind == "expense"))
     return {
         "by_currency": sorted(by_currency, key=lambda item: item["currency"]),
         "expenses_by_category": expenses_by_category,
+        "first_income_date": first_income_date.isoformat() if first_income_date else "",
+        "first_expense_date": first_expense_date.isoformat() if first_expense_date else "",
         "note": "Amounts are grouped by currency and are not added across currencies.",
     }
 
