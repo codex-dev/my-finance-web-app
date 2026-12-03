@@ -277,7 +277,7 @@ async def verify_supabase_session(request: Request, call_next):
                 SET last_seen_at = CASE
                         WHEN last_seen_at IS NULL OR last_seen_at < now() - interval '5 minutes'
                         THEN now() ELSE last_seen_at END,
-                    device_id = COALESCE(device_id, :device_id)
+                    device_id = COALESCE(:device_id, device_id)
                 WHERE session_id = :session_id AND user_id = :user_id AND revoked_at IS NULL
             """), {"session_id": str(session_id), "user_id": str(user_id),
                    "device_id": request.headers.get("X-MyFi-Device-Id")})
