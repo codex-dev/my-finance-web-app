@@ -973,6 +973,13 @@ def list_transactions(
             else:
                 tx_filters.extend((Transaction.id == record_id, Transaction.kind == ("income" if uid_type == "INC" else "expense")))
                 tr_filters.append(Transfer.id == -1)
+        elif needle.upper() in {"INC", "EXP", "TRF", "TRANSFER", "TRANSFERS"}:
+            prefix = needle.upper()
+            if prefix in {"TRF", "TRANSFER", "TRANSFERS"}:
+                tx_filters.append(Transaction.id == -1)
+            else:
+                tx_filters.append(Transaction.kind == ("income" if prefix == "INC" else "expense"))
+                tr_filters.append(Transfer.id == -1)
         else:
             like = f"%{needle}%"
             tx_filters.append(or_(
@@ -1144,6 +1151,8 @@ def list_pending_payments(
         uid_query = bool(separator and uid_type in {"INC", "EXP"} and uid_value.isdigit())
         if uid_query:
             filters.extend((PendingPayment.id == int(uid_value), PendingPayment.kind == ("income" if uid_type == "INC" else "expense")))
+        elif needle.upper() in {"INC", "EXP"}:
+            filters.append(PendingPayment.kind == ("income" if needle.upper() == "INC" else "expense"))
         elif needle.lower() in {"completed", "done"}:
             filters.append(PendingPayment.completed_transaction_id.is_not(None))
         elif needle.lower() in {"pending", "not completed"}:
