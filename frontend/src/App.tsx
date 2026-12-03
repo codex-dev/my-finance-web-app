@@ -61,7 +61,7 @@ const datePartsInAppTimeZone=(date:Date)=>{const parts=new Intl.DateTimeFormat('
 const localNow=()=>{const d=new Date();const parts=datePartsInAppTimeZone(d);const timeParts=new Intl.DateTimeFormat('en-GB',{timeZone:APP_TIME_ZONE,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d);const part=(type:string)=>timeParts.find(item=>item.type===type)?.value||'00';return {date:`${parts.year}-${String(parts.month).padStart(2,'0')}-${String(parts.day).padStart(2,'0')}`,time:`${part('hour')}:${part('minute')}`};};
 const appDateStart=(date:string)=>new Date(`${date}T00:00:00+05:30`).getTime();
 const appDateEndExclusive=(date:string)=>new Date(`${date}T00:00:00+05:30`).getTime()+86400000;
-const recordEventTimestamp=(record:Pick<Tx,'occurred_on'|'occurred_time'>)=>{const time=/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(record.occurred_time||'')?record.occurred_time:'12:00';return Date.parse(`${record.occurred_on}T${time}:00+05:30`);};
+const recordEventTimestamp=(record:Pick<Tx,'occurred_on'|'occurred_time'>)=>{const match=/^((?:[01]\\d|2[0-3])):([0-5]\\d)(?::([0-5]\\d)(?:\\.\\d+)?)?$/.exec(record.occurred_time||'');const time=match?match[1]+':'+match[2]+':'+(match[3]||'00'):'12:00:00';return Date.parse(record.occurred_on+'T'+time+'+05:30');};
 const chartCurrencyScale=(currency:string)=>['BIF','CLP','DJF','GNF','ISK','JPY','KMF','KRW','PYG','RWF','UGX','VND','VUV','XAF','XOF','XPF'].includes(currency.toUpperCase())?0:['BHD','IQD','JOD','KWD','LYD','OMR','TND'].includes(currency.toUpperCase())?3:2;
 const chartToMinor=(amount:string|number,currency:string)=>Math.round(Number(amount)*10**chartCurrencyScale(currency));
 const chartToMajor=(amount:number,currency:string)=>amount/10**chartCurrencyScale(currency);
