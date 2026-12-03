@@ -8,6 +8,7 @@ import os
 import secrets
 import sys
 from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Literal
@@ -29,6 +30,13 @@ DATABASE_URL = os.getenv("DATABASE_URL", "")
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
 ALLOWED_USER_ID = os.getenv("ALLOWED_USER_ID", "")
 SUPABASE_JWT_SECRET = os.getenv("SUPABASE_JWT_SECRET", "")
+
+APP_TIME_ZONE = ZoneInfo("Asia/Colombo")
+
+
+def app_now() -> datetime:
+    """Return the current application-local time for user-entered event timestamps."""
+    return datetime.now(APP_TIME_ZONE)
 if not DATABASE_URL:
     raise RuntimeError("DATABASE_URL is missing. Configure it in backend/.env or the hosting environment.")
 if DATABASE_URL.startswith("postgresql://"):
@@ -1118,7 +1126,7 @@ def complete_pending_payment(pending_id: int, data: PendingCompleteIn, db: Sessi
     try: tx_amount = item.amount_minor if item.amount_value is None else to_minor(item.amount_value, account.currency)
     except ValueError as exc: raise HTTPException(422, str(exc)) from exc
     tags = [x for x in (item.tags_text or "").split("\n") if x]
-    completed_at = datetime.now()
+    completed_at = app_now()
     tx = Transaction(kind=item.kind or "expense", amount_minor=tx_amount, currency=tx_currency, occurred_on=completed_at.date(),
                      occurred_time=completed_at.strftime("%H:%M"), description=item.description, account_id=account.id,
                      category_id=item.category_id, tags=get_or_create_tags(db, tags))
