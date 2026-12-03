@@ -4,7 +4,7 @@ A personal finance tracker built to manage accounts, income, expenses, transfers
 
 The project can be run locally in a browser, deployed as a web application, or packaged as a Windows desktop executable.
 
-> **Current application version:** 1.15.0
+> **Current application version:** 1.16.0
 
 ## Contents
 
@@ -336,12 +336,18 @@ My Finance follows semantic versioning:
 
 The current application version is maintained in both:
 
-- `frontend/package.json` — package/build version.
+- `frontend/package.json` and `frontend/package-lock.json` — synchronized package/build version metadata.
 - `frontend/src/version.ts` — version shown in the UI and the release history displayed in Settings.
 
 When preparing a release, update both version values and add the release notes to the top of `RELEASE_NOTES` in descending version order. Keep the release notes specific and user-facing.
 
 ### Recent release history
+
+**1.16.0 — Persistent record selection and Accounts lock reliability (PRs #66, #67)**
+- Preserved multi-record selections across searches, filters, sorting and pagination, allowing a selection checklist to be built incrementally.
+- Added a selected-records-only view that shows the entire selection together without pagination, supports individual deselection and exits cleanly through Clear Selection.
+- Clarified that the select-all checkbox applies to currently visible records.
+- Fixed the Accounts auto-lock countdown to recalculate from its absolute expiry time when the app resumes from the background or regains focus.
 
 **1.15.1 — TWOT transfer accuracy and notification refinements (PRs #62, #63)**
 - Fixed Total Wealth over time history reconstruction so transfers debit the source account and credit the destination account using the financial event date and time. Transfer records are no longer excluded because they lack `created_at`.
