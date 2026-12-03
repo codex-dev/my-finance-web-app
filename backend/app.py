@@ -992,16 +992,16 @@ def list_transactions(
     source_account, destination_account = aliased(Account), aliased(Account)
     tx_sort = {
         "date": (Transaction.occurred_on, Transaction.occurred_time),
-        "id": (Transaction.id,), "type": (Transaction.kind,),
-        "description": (func.lower(func.coalesce(Transaction.description, "")),),
-        "account": (select(Account.name).where(Account.id == Transaction.account_id).scalar_subquery(),),
+        "id": (Transaction.kind, Transaction.id), "type": (Transaction.kind,),
+        "description": (func.lower(func.coalesce(Transaction.description, Transaction.kind)),),
+        "account": (func.lower(select(Account.name).where(Account.id == Transaction.account_id).scalar_subquery()),),
         "amount": (tx_amount,),
     }[safe_sort]
     tr_sort = {
         "date": (Transfer.occurred_on, Transfer.occurred_time),
         "id": (Transfer.id,), "type": (func.lower("transfer"),),
-        "description": (func.lower(func.coalesce(Transfer.description, "")),),
-        "account": (select(source_account.name).where(source_account.id == Transfer.source_account_id).scalar_subquery(),),
+        "description": (func.lower(func.coalesce(Transfer.description, "transfer")),),
+        "account": (func.lower(select(source_account.name).where(source_account.id == Transfer.source_account_id).scalar_subquery()),),
         "amount": (tr_amount,),
     }[safe_sort]
     order = lambda cols: [col.desc() if desc else col.asc() for col in cols]
@@ -1015,10 +1015,8 @@ def list_transactions(
     ).join(destination_account, Transfer.destination_account_id == destination_account.id).where(*tr_filters)
     tx_count = int(db.scalar(select(func.count(Transaction.id)).where(*tx_filters)) or 0)
     tr_count = int(db.scalar(select(func.count(Transfer.id)).select_from(Transfer).join(source_account, Transfer.source_account_id == source_account.id).join(destination_account, Transfer.destination_account_id == destination_account.id).where(*tr_filters)) or 0)
-    tx_rows = db.scalars(tx_stmt.order_by(*order(tx_sort), Transaction.occurred_on.desc(),
-        Transaction.occurred_time.desc(), Transaction.id.desc()).limit(needed)).unique().all()
-    tr_rows = db.execute(tr_stmt.order_by(*order(tr_sort), Transfer.occurred_on.desc(),
-        Transfer.occurred_time.desc(), Transfer.id.desc()).limit(needed)).all()
+    tx_rows = db.scalars(tx_stmt.order_by(*order(tx_sort), *order((Transaction.occurred_on, Transaction.occurred_time, Transaction.id))).limit(needed)).unique().all()
+    tr_rows = db.execute(tr_stmt.order_by(*order(tr_sort), *order((Transfer.occurred_on, Transfer.occurred_time, Transfer.id))).limit(needed)).all()
     tx_ids = [item.id for item in tx_rows]
     linked_ids = set(db.scalars(select(PendingPayment.completed_transaction_id)
         .where(PendingPayment.completed_transaction_id.in_(tx_ids))).all()) if tx_ids else set()
@@ -1050,9 +1048,9 @@ def list_transactions(
         })
     def row_key(row):
         if safe_sort == "date": key = (row["occurred_on"], row.get("occurred_time") or "00:00")
-        elif safe_sort == "id": key = (row["id"],)
+        elif safe_sort == "id": key = (("INC" if row["kind"] == "income" else "EXP" if row["kind"] == "expense" else "TRF") + "-" + str(row["id"]).zfill(6),)
         elif safe_sort == "type": key = (row["kind"].lower(),)
-        elif safe_sort == "description": key = ((row.get("description") or "").lower(),)
+        elif safe_sort == "description": key = ((row.get("description") or row["kind"]).lower(),)
         elif safe_sort == "account": key = ((row.get("account_name") or "").lower(),)
         else: key = (Decimal(str(row.get("source_amount") if row["kind"] == "transfer" else row["amount"])),)
         return key + (row["occurred_on"], row.get("occurred_time") or "00:00", row["id"], row["kind"])
