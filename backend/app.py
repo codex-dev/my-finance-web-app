@@ -248,7 +248,7 @@ async def verify_supabase_session(request: Request, call_next):
                 {"session_id": str(session_id), "user_id": str(user_id)}
             ).mappings().first()
             security = conn.execute(
-                text("SELECT failed_attempts, revoked_before, must_change_pin FROM myfi_pin_security WHERE user_id = :user_id FOR UPDATE"),
+                text("SELECT failed_attempts, revoked_before, must_change_pin FROM myfi_pin_security WHERE user_id = :user_id"),
                 {"user_id": str(user_id)}
             ).mappings().one()
             if existing:
@@ -273,6 +273,7 @@ async def verify_supabase_session(request: Request, call_next):
             conn.execute(text("""
                 UPDATE myfi_auth_sessions SET last_seen_at = now()
                 WHERE session_id = :session_id AND user_id = :user_id AND revoked_at IS NULL
+                  AND (last_seen_at IS NULL OR last_seen_at < now() - interval '5 minutes')
             """), {"session_id": str(session_id), "user_id": str(user_id)})
             must_change_pin = bool(conn.execute(
                 text("SELECT must_change_pin FROM myfi_pin_security WHERE user_id = :user_id"),
