@@ -939,12 +939,14 @@ def list_transactions(
     """Return a page from one globally ordered transaction + transfer result set."""
     currencies = db.scalars(select(Transaction.currency).distinct()).all()
     transfer_currencies = db.scalars(select(Transfer.source_currency).distinct()).all()
+    transfer_destination_currencies = db.scalars(select(Transfer.destination_currency).distinct()).all()
     def major_amount(column, currency_column, codes):
         divisor_cases = [(currency_column == code, Decimal(10) ** scale(code)) for code in codes]
         divisor = case(*divisor_cases, else_=Decimal(100)) if divisor_cases else Decimal(100)
         return cast(column, Numeric) / divisor
     tx_amount = major_amount(Transaction.amount_minor, Transaction.currency, currencies)
     tr_amount = major_amount(Transfer.source_amount_minor, Transfer.source_currency, transfer_currencies)
+    tr_destination_amount = major_amount(Transfer.destination_amount_minor, Transfer.destination_currency, transfer_destination_currencies)
     tx_filters, tr_filters = [], []
     if date_from:
         tx_filters.append(Transaction.occurred_on >= date_from); tr_filters.append(Transfer.occurred_on >= date_from)
@@ -995,7 +997,8 @@ def list_transactions(
                 Transfer.description.ilike(like), cast(Transfer.id, String).ilike(like),
                 cast(Transfer.occurred_on, String).ilike(like), Transfer.occurred_time.ilike(like),
                 Transfer.source_currency.ilike(like), Transfer.destination_currency.ilike(like),
-                cast(tr_amount, String).ilike(like), Transfer.tags_text.ilike(like),
+                cast(tr_amount, String).ilike(like), cast(tr_destination_amount, String).ilike(like),
+                Transfer.tags_text.ilike(like),
                 Transfer.source_account_id.in_(select(Account.id).where(Account.name.ilike(like))),
                 Transfer.destination_account_id.in_(select(Account.id).where(Account.name.ilike(like))),
             ))
