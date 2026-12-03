@@ -4,7 +4,7 @@ A personal finance tracker built to manage accounts, income, expenses, transfers
 
 The project can be run locally in a browser, deployed as a web application, or packaged as a Windows desktop executable.
 
-> **Current application version:** 1.11.1
+> **Current application version:** 1.14.0
 
 ## Contents
 
@@ -22,6 +22,8 @@ The project can be run locally in a browser, deployed as a web application, or p
 - [Versioning and release notes](#versioning-and-release-notes)
 
 ## Features
+
+- Date-time displays and date-time defaults use the `Asia/Colombo` timezone; stored event timestamps remain UTC.
 
 ### Accounts and balances
 - Manage multiple accounts, each with its own name, account type and ISO currency.
@@ -339,6 +341,12 @@ The current application version is maintained in both:
 When preparing a release, update both version values and add the release notes to the top of `RELEASE_NOTES` in descending version order. Keep the release notes specific and user-facing.
 
 ### Recent release history
+
+**1.14.0 — Wealth history, settings refinements and local timezone**
+- TWOT now follows the selected date range, carrying earlier balances forward to the start date and plotting subsequent saved records within that range.
+- Refined Settings search and PIN/password controls, dialog sizing and hidden-balance presentation in transaction history.
+- Standardized displayed timestamps and date-time defaults to Sri Lanka time (`Asia/Colombo`); timestamp storage remains UTC.
+
 
 **1.11.1 — Transaction form fixes and mobile layout refinements (PRs #40–#47)**
 - Added insufficient-balance feedback for expense amounts and transfer debits, including edit-aware validation.
