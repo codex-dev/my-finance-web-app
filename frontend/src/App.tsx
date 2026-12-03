@@ -27,7 +27,7 @@ const FONT_SIZE_MAX=20;
 const API = import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL.replace(/\/$/, '')}/api` : (import.meta.env.DEV ? 'http://127.0.0.1:8000/api' : '/api');
 const DEVICE_ID_KEY='myfi-installation-id';
 function getDeviceId():string{
- try{let id=localStorage.getItem(DEVICE_ID_KEY);if(id&&/^[0-9a-f-]{36}$/i.test(id))return id;id=typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');localStorage.setItem(DEVICE_ID_KEY,id);return id;}catch{return 'ephemeral-'+Math.random().toString(36).slice(2)+Date.now().toString(36);}
+ try{let id=localStorage.getItem(DEVICE_ID_KEY);if(id&&/^[0-9a-f-]{36}$/i.test(id))return id;const bytes=crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&0x0f)|0x40;bytes[8]=(bytes[8]&0x3f)|0x80;const hex=Array.from(bytes,v=>v.toString(16).padStart(2,'0')).join('');id=typeof crypto.randomUUID==='function'?crypto.randomUUID():`${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;localStorage.setItem(DEVICE_ID_KEY,id);return id;}catch{return 'ephemeral-'+Math.random().toString(36).slice(2)+Date.now().toString(36);}
 }
 let sessionLookup:Promise<string|undefined>|null=null;
 function getJwtSessionId(accessToken:string):string|null{
