@@ -3832,3 +3832,11 @@ img, svg, canvas, video { max-width:100%; }
 .wealth-chart-legend-item{display:inline-flex;align-items:center;gap:7px;color:#667085;font-size:11px;}
 .wealth-chart-legend-item>span:first-child{display:inline-block;width:10px;height:10px;border-radius:3px;flex-shrink:0;}
 .wealth-chart-legend-item .wealth-combined-legend{width:18px;height:3px;border-radius:2px;background:#D4A72C;}
+
+
+/* Sign-in password update dialog */
+.password-update-form{gap:15px}
+.password-update-form .password-field-label{display:grid;gap:7px}
+.password-update-form .password-input-wrap,.password-update-form .password-input-wrap input{min-height:50px}
+.password-settings .panel-description{margin:6px 0 0;color:var(--text-secondary);font-size:11px;line-height:1.5}
+:root[data-theme="dark"] .password-update-form .helper{color:#aebbd0}
