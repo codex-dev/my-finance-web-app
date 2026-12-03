@@ -3768,14 +3768,11 @@ img, svg, canvas, video { max-width:100%; }
 .accounts-pin-settings-form .password-input-wrap { width:100%; }
 .accounts-pin-settings-form .password-input-wrap input { width:100%;min-width:0; }
 .accounts-pin-settings-form .settings-action { justify-self:start; }
-.accounts-pin-settings .form-error,.accounts-pin-settings .pin-settings-success { margin:0;font-size:11px; }
-.accounts-pin-settings .pin-settings-success { color:#23815e; }
 .accounts-lock-duration-control { width:100%;display:grid;gap:8px;color:var(--text-secondary);font-size:11px;font-weight:700; }
 .accounts-lock-duration-control select { width:100%;min-width:0;padding:10px 12px;border:1px solid var(--control-border);border-radius:8px;background:var(--control-bg);color:var(--text);font:inherit;font-size:12px; }
 :root[data-theme="dark"] .accounts-pin-key { background:var(--surface);border-color:var(--border-strong);color:var(--text-strong); }
 :root[data-theme="dark"] .accounts-pin-key:hover { background:var(--surface-hover); }
 :root[data-theme="dark"] .accounts-pin-error { color:#ffaaa2; }
-:root[data-theme="dark"] .accounts-pin-settings .pin-settings-success { color:#65d6a6; }
 @media(max-width:560px) {
  .accounts-lock-toolbar { align-items:flex-start;flex-direction:column; }
  .accounts-lock-toolbar > div { width:100%; }
