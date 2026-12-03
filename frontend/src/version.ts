@@ -1,8 +1,15 @@
-export const APP_VERSION = '1.14.0';
+export const APP_VERSION = '1.15.0';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.15.0', title: 'Multi-device security and performance improvements (PRs #58, #59)', changes: [
+    "Added Supabase Realtime security notifications so sessions are promptly signed out when account-wide security actions revoke them; PIN updates preserve the current session while invalidating other sessions.",
+    "Added session validation on app resume and network reconnection, with a five-minute visible-app fallback check and protection against overlapping validation requests.",
+    "Added a random browser-installation identifier to authenticated requests so active sessions can be associated with a browser installation without hardware fingerprinting.",
+    "Improved transaction and transfer cache updates after create, edit, duplicate and delete actions to reduce unnecessary dataset reloads.",
+    "Fixed Total Wealth over time transfer history by including transfer creation timestamps, allowing saved transfers to contribute to the source and destination account balances."
+  ]},
   { version: '1.14.0', title: 'Wealth history, settings refinements and local timezone', changes: [
     "Made the Total Wealth over time chart respect the selected date range, carrying opening and earlier balances forward to the range start and plotting only records saved within the range.",
     "Refined Settings search placement, password actions and the three Accounts PIN & Auto-Lock controls.",
