@@ -1,8 +1,14 @@
-export const APP_VERSION = '1.13.0';
+export const APP_VERSION = '1.14.0';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.14.0', title: 'Wealth history, settings refinements and local timezone', changes: [
+    "Made the Total Wealth over time chart respect the selected date range, carrying opening and earlier balances forward to the range start and plotting only records saved within the range.",
+    "Refined Settings search placement, password actions and the three Accounts PIN & Auto-Lock controls.",
+    "Improved password and PIN dialogs, reduced input heights and clarified hidden account balances in transaction history.",
+    "Standardized displayed timestamps and date-time defaults to Sri Lanka time (Asia/Colombo) while retaining UTC timestamp storage."
+  ]},
   { version: '1.13.0', title: 'Shared PIN security and multi-device session protection', changes: [
     "Moved the Accounts PIN from browser storage to the authenticated MyFi backend, using salted scrypt hashes that are never returned to the frontend.",
     "Added one account-wide failed PIN attempt counter shared across devices; successful PIN unlocks and ordinary logins do not reset it.",
