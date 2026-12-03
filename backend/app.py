@@ -195,7 +195,7 @@ app.add_middleware(
     allow_origins=allowed_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "X-MyFi-Device-Id"],
     expose_headers=["Content-Disposition"],
     max_age=600,
 )
@@ -266,15 +266,21 @@ async def verify_supabase_session(request: Request, call_next):
                         WHERE user_id = :user_id
                     """), {"user_id": str(user_id)})
                 conn.execute(text("""
-                    INSERT INTO myfi_auth_sessions (session_id, user_id)
-                    VALUES (:session_id, :user_id)
-                    ON CONFLICT (session_id) DO NOTHING
-                """), {"session_id": str(session_id), "user_id": str(user_id)})
+                    INSERT INTO myfi_auth_sessions (session_id, user_id, device_id)
+                    VALUES (:session_id, :user_id, :device_id)
+                    ON CONFLICT (session_id) DO UPDATE SET
+                        device_id = COALESCE(myfi_auth_sessions.device_id, EXCLUDED.device_id)
+                """), {"session_id": str(session_id), "user_id": str(user_id),
+                       "device_id": request.headers.get("X-MyFi-Device-Id")})
             conn.execute(text("""
-                UPDATE myfi_auth_sessions SET last_seen_at = now()
+                UPDATE myfi_auth_sessions
+                SET last_seen_at = CASE
+                        WHEN last_seen_at IS NULL OR last_seen_at < now() - interval '5 minutes'
+                        THEN now() ELSE last_seen_at END,
+                    device_id = COALESCE(device_id, :device_id)
                 WHERE session_id = :session_id AND user_id = :user_id AND revoked_at IS NULL
-                  AND (last_seen_at IS NULL OR last_seen_at < now() - interval '5 minutes')
-            """), {"session_id": str(session_id), "user_id": str(user_id)})
+            """), {"session_id": str(session_id), "user_id": str(user_id),
+                   "device_id": request.headers.get("X-MyFi-Device-Id")})
             must_change_pin = bool(conn.execute(
                 text("SELECT must_change_pin FROM myfi_pin_security WHERE user_id = :user_id"),
                 {"user_id": str(user_id)}
