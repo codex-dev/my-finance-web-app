@@ -62,6 +62,9 @@ const localNow=()=>{const d=new Date();const parts=datePartsInAppTimeZone(d);con
 const appDateStart=(date:string)=>new Date(`${date}T00:00:00+05:30`).getTime();
 const appDateEndExclusive=(date:string)=>new Date(`${date}T00:00:00+05:30`).getTime()+86400000;
 const recordEventTimestamp=(record:Pick<Tx,'occurred_on'|'occurred_time'>)=>{const time=/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(record.occurred_time||'')?record.occurred_time:'12:00';return Date.parse(`${record.occurred_on}T${time}:00+05:30`);};
+const chartCurrencyScale=(currency:string)=>['BIF','CLP','DJF','GNF','ISK','JPY','KMF','KRW','PYG','RWF','UGX','VND','VUV','XAF','XOF','XPF'].includes(currency.toUpperCase())?0:['BHD','IQD','JOD','KWD','LYD','OMR','TND'].includes(currency.toUpperCase())?3:2;
+const chartToMinor=(amount:string|number,currency:string)=>Math.round(Number(amount)*10**chartCurrencyScale(currency));
+const chartToMajor=(amount:number,currency:string)=>amount/10**chartCurrencyScale(currency);
 const today=()=>localNow().date;
 const currentTime=()=>localNow().time;
 const recordUid=(t:Tx)=>`${t.kind==='transfer'?'TRF':t.kind==='income'?'INC':'EXP'}-${String(t.id).padStart(6,'0')}`;
@@ -253,8 +256,9 @@ function FinanceApp({onLogout}:{onLogout:()=>Promise<void>}){
   const accountIds=new Set(wealthAccounts.map(a=>a.id));
   const rangeStart=appDateStart(chartFrom);
   const rangeEnd=appDateEndExclusive(chartTo);
+  // Accumulate in integer currency minor units to avoid floating-point drift.
   const balances=new Map<number,number>();
-  wealthAccounts.forEach(a=>balances.set(a.id,Number(a.opening_balance)||0));
+  wealthAccounts.forEach(a=>balances.set(a.id,chartToMinor(a.opening_balance,a.currency)));
   // Use the user-entered financial event date/time, not created_at (record-save time).
   // Transfers have historically not exposed created_at and must still be replayed.
   const records=chartTransactions
@@ -263,16 +267,16 @@ function FinanceApp({onLogout}:{onLogout:()=>Promise<void>}){
    .sort((a,b)=>a.eventTime-b.eventTime||a.record.id-b.record.id||String(a.record.record_type||a.record.kind).localeCompare(String(b.record.record_type||b.record.kind)));
   const applyRecord=(t:Tx)=>{
    if(t.kind==='transfer'){
-    if(t.source_account_id&&accountIds.has(t.source_account_id)&&t.source_currency===chartCurrency)balances.set(t.source_account_id,(balances.get(t.source_account_id)||0)-Number(t.source_amount||t.amount));
-    if(t.destination_account_id&&accountIds.has(t.destination_account_id)&&t.destination_currency===chartCurrency)balances.set(t.destination_account_id,(balances.get(t.destination_account_id)||0)+Number(t.destination_amount||0));
+    if(t.source_account_id&&accountIds.has(t.source_account_id)&&t.source_currency===chartCurrency)balances.set(t.source_account_id,(balances.get(t.source_account_id)||0)-chartToMinor(t.source_amount||t.amount,t.source_currency));
+    if(t.destination_account_id&&accountIds.has(t.destination_account_id)&&t.destination_currency===chartCurrency)balances.set(t.destination_account_id,(balances.get(t.destination_account_id)||0)+chartToMinor(t.destination_amount||'0',t.destination_currency));
    }else if(accountIds.has(t.account_id)&&t.currency===chartCurrency){
-    balances.set(t.account_id,(balances.get(t.account_id)||0)+(t.kind==='income'?Number(t.amount):-Number(t.amount)));
+    balances.set(t.account_id,(balances.get(t.account_id)||0)+(t.kind==='income'?1:-1)*chartToMinor(t.amount,t.currency));
    }
   };
   // Reconstruct the opening balance for the selected range from every earlier event.
   records.filter(item=>item.eventTime<rangeStart).forEach(item=>applyRecord(item.record));
   const points:Record<string,string|number>[]=[];
-  const snapshot=(timestamp:number)=>{const row:Record<string,string|number>={date:new Date(timestamp).toISOString()};wealthAccounts.forEach(a=>{row['account_'+a.id]=balances.get(a.id)||0;});if(wealthAccounts.length>1)row.total=wealthAccounts.reduce((sum,a)=>sum+(balances.get(a.id)||0),0);points.push(row);};
+  const snapshot=(timestamp:number)=>{const row:Record<string,string|number>={date:new Date(timestamp).toISOString()};wealthAccounts.forEach(a=>{row['account_'+a.id]=chartToMajor(balances.get(a.id)||0,a.currency);});if(wealthAccounts.length>1)row.total=chartToMajor(wealthAccounts.reduce((sum,a)=>sum+(balances.get(a.id)||0),0),chartCurrency);points.push(row);};
   snapshot(rangeStart);
   // Events sharing the same minute are applied together so table-ID ordering cannot
   // create artificial intermediate balances at an identical event timestamp.
