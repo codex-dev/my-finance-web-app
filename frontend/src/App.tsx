@@ -26,6 +26,10 @@ const FONT_SIZE_MIN=12;
 const FONT_SIZE_MAX=20;
 const API = import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL.replace(/\/$/, '')}/api` : (import.meta.env.DEV ? 'http://127.0.0.1:8000/api' : '/api');
 let sessionLookup:Promise<string|undefined>|null=null;
+function getJwtSessionId(accessToken:string):string|null{
+ try{const part=accessToken.split('.')[1];if(!part)return null;const normalized=part.replace(/-/g,'+').replace(/_/g,'/');const padded=normalized.padEnd(Math.ceil(normalized.length/4)*4,'=');const claims=JSON.parse(atob(padded));return typeof claims.session_id==='string'?claims.session_id:null;}catch{return null;}
+}
+
 async function getAccessToken(){
  if(!sessionLookup)sessionLookup=supabase.auth.getSession().then(({data})=>data.session?.access_token).finally(()=>{sessionLookup=null});
  return sessionLookup;
@@ -62,18 +66,53 @@ const formatFxDate=(value:string)=>{const date=new Date(value);return Number.isN
 function MoneyAmount({amount,currency,rates,sign=''}:{amount:string|number;currency:string;rates:Record<string,number>|null;sign?:string}){const numeric=Number(amount);const perLkr=rates?.[currency.toUpperCase()];const hasRate=typeof perLkr==='number'&&Number.isFinite(perLkr)&&perLkr>0;const equivalent=currency.toUpperCase()!=='LKR'&&Number.isFinite(numeric)&&hasRate?numeric/perLkr!:null;return <span className="money-display"><span>{sign}{money(String(amount),currency)}</span>{equivalent!==null&&<small className="money-lkr-equivalent">{sign}≈ {money(String(equivalent),'LKR')}</small>}</span>;}
 
 export default function App(){
- const [session,setSession]=useState<any>(null); const [checkingSession,setCheckingSession]=useState(true);
+ const [session,setSession]=useState<any>(null); const [checkingSession,setCheckingSession]=useState(true); const [sessionCheckError,setSessionCheckError]=useState('');
  const [email,setEmail]=useState(''); const [password,setPassword]=useState(''); const [authError,setAuthError]=useState(''); const [authBusy,setAuthBusy]=useState(false);
  useEffect(()=>{
   let alive=true;
-  supabase.auth.getSession().then(({data})=>{if(alive){setSession(data.session);setCheckingSession(false)}});
+  supabase.auth.getSession().then(({data})=>{if(alive)setSession(data.session)});
   const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,nextSession)=>setSession(nextSession));
   return ()=>{alive=false;subscription.unsubscribe()};
  },[]);
+ useEffect(()=>{
+  if(!session?.access_token){setCheckingSession(false);setSessionCheckError('');return;}
+  let alive=true;
+  const accessToken=session.access_token as string;
+  const sessionId=getJwtSessionId(accessToken);
+  const localSignOut=async()=>{await supabase.auth.signOut({scope:'local'});};
+  const validateSession=async()=>{
+   try{
+    const response=await fetch(API+'/security/session',{method:'GET',cache:'no-store',headers:{Authorization:'Bearer '+accessToken}});
+    if(response.status===401||response.status===403||response.status===423){await localSignOut();return;}
+    if(!response.ok)throw new Error('The security service is temporarily unavailable.');
+    if(alive)setSessionCheckError('');
+   }catch(error){if(alive)setSessionCheckError((error as Error).message||'Could not verify this session.');}
+   finally{if(alive)setCheckingSession(false);}
+  };
+  setCheckingSession(true);setSessionCheckError('');
+  const channel=supabase.channel('myfi-security:'+session.user.id,{config:{private:true}})
+   .on('broadcast',{event:'session_invalidated'},({payload})=>{
+    if(!alive||!payload||!sessionId)return;
+    const scope=payload.scope;
+    const originKey='myfi-session-revocation-origin';
+    const origin=sessionStorage.getItem(originKey);
+    const isOriginTab=origin===scope+':'+sessionId;
+    if(isOriginTab)sessionStorage.removeItem(originKey);
+    const shouldSignOut=scope==='all'?!isOriginTab:scope==='others'&&payload.except_session_id!==sessionId;
+    if(shouldSignOut)void localSignOut();
+   })
+   .subscribe();
+  const onVisibility=()=>{if(document.visibilityState==='visible')void validateSession();};
+  const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void validateSession();},45000);
+  document.addEventListener('visibilitychange',onVisibility);
+  void validateSession();
+  return ()=>{alive=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',onVisibility);void supabase.removeChannel(channel);};
+ },[session?.access_token,session?.user?.id]);
 
  async function signIn(e:FormEvent){e.preventDefault();setAuthBusy(true);setAuthError('');try{const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});if(error)throw error;}catch(e){setAuthError((e as Error).message)}finally{setAuthBusy(false)}}
  async function signOut(){setEmail('');setPassword('');setAuthError('');await supabase.auth.signOut({scope:'local'});}
- if(checkingSession)return <div className="auth-screen"><div className="auth-card"><h1>My Finance</h1><p>Restoring your secure session…</p></div></div>;
+ if(checkingSession)return <div className="auth-screen"><div className="auth-card"><h1>My Finance</h1><p>Verifying your secure session…</p></div></div>;
+ if(sessionCheckError&&session)return <div className="auth-screen"><div className="auth-card"><h1>My Finance</h1><p>{sessionCheckError}</p><button type="button" className="button primary" onClick={()=>{setCheckingSession(true);setSessionCheckError('');const token=session.access_token;void fetch(API+'/security/session',{headers:{Authorization:'Bearer '+token},cache:'no-store'}).then(r=>{if(r.status===401||r.status===403||r.status===423)return supabase.auth.signOut({scope:'local'});if(!r.ok)throw new Error('Security verification is unavailable.');setSessionCheckError('');}).catch(e=>setSessionCheckError((e as Error).message)).finally(()=>setCheckingSession(false));}}>Retry verification</button><button type="button" className="button secondary" onClick={signOut}>Sign Out</button></div></div>;
  if(!session)return <div className="auth-screen"><form className="auth-card" onSubmit={signIn}><div className="auth-mark"><ShieldCheck size={28}/></div><h1>My Finance</h1><p>Sign in to access your cloud finance records.</p><label>Email<input type="email" required autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label><PasswordField label="Password" value={password} onChange={setPassword} placeholder="Your password" autoComplete="current-password"/>{authError&&<p className="form-error">{authError}</p>}<button className="button primary" disabled={authBusy}>{authBusy?'Signing in…':'Sign In'}</button></form></div>;
  return <FinanceApp onLogout={signOut}/>;
 }
@@ -119,7 +158,7 @@ function FinanceApp({onLogout}:{onLogout:()=>Promise<void>}){
  async function submitAccountsPin(){try{const result=await request<{success:boolean;attempts_remaining:number;locked:boolean}>('/security/pin/verify',{method:'POST',body:JSON.stringify({pin:pinInput})});setPinAttempts(3-result.attempts_remaining);setPinInput('');if(result.locked){playPinSound('error');setPinError('Incorrect PIN. All sessions have been signed out.');await onLogout();return;}if(result.success){playPinSound('success');setPinError('');setLockSecondsLeft(lockDurationMinutes*60);setAccountsUnlocked(true);return;}playPinSound('error');setPinError(`Incorrect PIN, ${result.attempts_remaining} attempts are remaining`);}catch(e){setPinInput('');setPinError((e as Error).message||'Unable to verify PIN.');}}
  function lockAccountsNow(){playPinSound('lock');setAccountsUnlocked(false);setLockSecondsLeft(0);setPinInput('');setPinError('');}
  async function saveRecoveryPin(e:FormEvent){e.preventDefault();setRecoveryPinError('');if(!/^[0-9]{4}$/.test(recoveryPin)){setRecoveryPinError('Enter a 4-digit PIN.');return;}if(recoveryPin!==confirmRecoveryPin){setRecoveryPinError('The PIN entries do not match.');return;}setRecoveryPinBusy(true);try{await request('/security/pin',{method:'POST',body:JSON.stringify({pin:recoveryPin,recovery:true})});setMustChangePin(false);setAccountsPinConfigured(true);setAccountsUnlocked(false);setPinInput('');setPinError('');setLockSecondsLeft(0);setRecoveryPin('');setConfirmRecoveryPin('');setPinSettingsMessage('PIN reset successfully. Enter the new PIN to unlock Accounts.');setError('');await loadDatasets(allDatasets);}catch(error){setRecoveryPinError((error as Error).message||'Could not reset the PIN.');}finally{setRecoveryPinBusy(false);}}
-  async function resetAccountsPin(){setPinSettingsError('');setPinSettingsMessage('');try{await request('/security/pin/reset',{method:'POST'});await onLogout();}catch(error){setPinSettingsError((error as Error).message||'Could not reset the PIN.');}}
+  async function resetAccountsPin(){setPinSettingsError('');setPinSettingsMessage('');try{const sessionId=getJwtSessionId((await supabase.auth.getSession()).data.session?.access_token||'');if(sessionId)sessionStorage.setItem('myfi-session-revocation-origin','all:'+sessionId);await request('/security/pin/reset',{method:'POST'});await onLogout();}catch(error){sessionStorage.removeItem('myfi-session-revocation-origin');setPinSettingsError((error as Error).message||'Could not reset the PIN.');}}
   async function saveAccountsPin(e:FormEvent){e.preventDefault();setPinSettingsError('');setPinSettingsMessage('');if(!/^[0-9]{4}$/.test(newAccountsPin)){setPinSettingsError('Enter a 4-digit PIN.');return;}if(newAccountsPin!==confirmAccountsPin){setPinSettingsError('The PIN entries do not match.');return;}if(!/^[0-9]{4}$/.test(currentAccountsPin)){setPinSettingsError('Enter your current 4-digit PIN to update it.');return;}try{await request('/security/pin',{method:'POST',body:JSON.stringify({pin:newAccountsPin,current_pin:currentAccountsPin})});setAccountsPinConfigured(true);setAccountsUnlocked(false);setPinInput('');setPinError('');setLockSecondsLeft(0);setNewAccountsPin('');setConfirmAccountsPin('');setCurrentAccountsPin('');setShowPinUpdateModal(false);setPinSettingsMessage('PIN updated. Other devices have been signed out. Enter the new PIN to unlock Accounts.');}catch(error){setPinSettingsError((error as Error).message||'Could not save the Accounts PIN.');}}
  async function savePasswordUpdate(e:FormEvent){
   e.preventDefault();setPasswordUpdateError('');
@@ -136,9 +175,10 @@ function FinanceApp({onLogout}:{onLogout:()=>Promise<void>}){
    if(updateError)throw updateError;
    const {data:updatedSession}=await supabase.auth.getSession();
    const accessToken=updatedSession.session?.access_token||data.session.access_token;
+   const sessionId=getJwtSessionId(accessToken);if(sessionId)sessionStorage.setItem('myfi-session-revocation-origin','all:'+sessionId);
    const response=await fetch(API+'/security/password/revoke-sessions',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${accessToken}`}});
-   if(!response.ok){const detail=await response.json().catch(()=>({}));throw new Error(detail.detail||'Password updated, but session invalidation could not be confirmed. Please sign out and retry session security.');}
-   await supabase.auth.signOut({scope:'global'});
+   if(!response.ok){sessionStorage.removeItem('myfi-session-revocation-origin');const detail=await response.json().catch(()=>({}));throw new Error(detail.detail||'Password updated, but session invalidation could not be confirmed. Please sign out and retry session security.');}
+   await supabase.auth.signOut({scope:'global'});sessionStorage.removeItem('myfi-session-revocation-origin');
    setCurrentPassword('');setNewPassword('');setConfirmNewPassword('');setShowPasswordUpdateModal(false);
    await onLogout();
   }catch(error){setPasswordUpdateError((error as Error).message||'Could not update password.');}
