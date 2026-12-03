@@ -1050,6 +1050,9 @@ def list_transactions(
         tag_names = [name for name in (transfer.tags_text or "").split("\n") if name]
         result.append({
             "id": transfer.id, "record_type": "transfer", "kind": "transfer",
+            # TWOT orders and applies events by creation timestamp. Include this
+            # for historical transfers just as transaction_out() does for transactions.
+            "created_at": (transfer.created_at.isoformat() + "Z") if transfer.created_at else None,
             "amount": from_minor(transfer.source_amount_minor, transfer.source_currency),
             "currency": transfer.source_currency, "occurred_on": transfer.occurred_on.isoformat(),
             "created_at": (transfer.created_at.isoformat() + "Z") if transfer.created_at else None,
