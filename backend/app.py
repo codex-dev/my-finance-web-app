@@ -959,7 +959,8 @@ def list_transactions(
     needle = q.strip()
     if needle:
         uid_type, separator, uid_value = needle.upper().partition("-")
-        if separator and uid_type in {"INC", "EXP", "TRF"} and uid_value.isdigit():
+        uid_query = bool(separator and uid_type in {"INC", "EXP", "TRF"} and uid_value.isdigit())
+        if uid_query:
             record_id = int(uid_value)
             if uid_type == "TRF":
                 tr_filters.append(Transfer.id == record_id)
@@ -967,24 +968,25 @@ def list_transactions(
             else:
                 tx_filters.extend((Transaction.id == record_id, Transaction.kind == ("income" if uid_type == "INC" else "expense")))
                 tr_filters.append(Transfer.id == -1)
-        like = f"%{needle}%"
-        tx_filters.append(or_(
-            Transaction.description.ilike(like), Transaction.location.ilike(like),
-            Transaction.kind.ilike(like), cast(Transaction.id, String).ilike(like),
-            cast(Transaction.occurred_on, String).ilike(like), Transaction.occurred_time.ilike(like),
-            Transaction.currency.ilike(like), cast(tx_amount, String).ilike(like),
-            Transaction.account.has(Account.name.ilike(like)),
-            Transaction.category.has(or_(Category.name.ilike(like), Category.parent.has(Category.name.ilike(like)))),
-            Transaction.tags.any(Tag.name.ilike(like)),
-        ))
-        tr_filters.append(or_(
-            Transfer.description.ilike(like), cast(Transfer.id, String).ilike(like),
-            cast(Transfer.occurred_on, String).ilike(like), Transfer.occurred_time.ilike(like),
-            Transfer.source_currency.ilike(like), Transfer.destination_currency.ilike(like),
-            cast(tr_amount, String).ilike(like), Transfer.tags_text.ilike(like),
-            Transfer.source_account_id.in_(select(Account.id).where(Account.name.ilike(like))),
-            Transfer.destination_account_id.in_(select(Account.id).where(Account.name.ilike(like))),
-        ))
+        else:
+            like = f"%{needle}%"
+            tx_filters.append(or_(
+                Transaction.description.ilike(like), Transaction.location.ilike(like),
+                Transaction.kind.ilike(like), cast(Transaction.id, String).ilike(like),
+                cast(Transaction.occurred_on, String).ilike(like), Transaction.occurred_time.ilike(like),
+                Transaction.currency.ilike(like), cast(tx_amount, String).ilike(like),
+                Transaction.account.has(Account.name.ilike(like)),
+                Transaction.category.has(or_(Category.name.ilike(like), Category.parent.has(Category.name.ilike(like)))),
+                Transaction.tags.any(Tag.name.ilike(like)),
+            ))
+            tr_filters.append(or_(
+                Transfer.description.ilike(like), cast(Transfer.id, String).ilike(like),
+                cast(Transfer.occurred_on, String).ilike(like), Transfer.occurred_time.ilike(like),
+                Transfer.source_currency.ilike(like), Transfer.destination_currency.ilike(like),
+                cast(tr_amount, String).ilike(like), Transfer.tags_text.ilike(like),
+                Transfer.source_account_id.in_(select(Account.id).where(Account.name.ilike(like))),
+                Transfer.destination_account_id.in_(select(Account.id).where(Account.name.ilike(like))),
+            ))
     safe_sort = sort_by if sort_by in {"date","id","type","description","account","amount"} else "date"
     desc = sort_direction.lower() != "asc"
     source_account, destination_account = aliased(Account), aliased(Account)
@@ -1136,21 +1138,23 @@ def list_pending_payments(
     needle = q.strip()
     if needle:
         uid_type, separator, uid_value = needle.upper().partition("-")
-        if separator and uid_type in {"INC", "EXP"} and uid_value.isdigit():
+        uid_query = bool(separator and uid_type in {"INC", "EXP"} and uid_value.isdigit())
+        if uid_query:
             filters.extend((PendingPayment.id == int(uid_value), PendingPayment.kind == ("income" if uid_type == "INC" else "expense")))
-        if needle.lower() in {"completed", "done"}:
+        elif needle.lower() in {"completed", "done"}:
             filters.append(PendingPayment.completed_transaction_id.is_not(None))
         elif needle.lower() in {"pending", "not completed"}:
             filters.append(PendingPayment.completed_transaction_id.is_(None))
-        like = f"%{needle}%"
-        filters.append(or_(
-            cast(PendingPayment.id, String).ilike(like), PendingPayment.kind.ilike(like),
-            PendingPayment.description.ilike(like), cast(PendingPayment.due_on, String).ilike(like),
-            PendingPayment.due_time.ilike(like), PendingPayment.currency.ilike(like),
-            cast(amount, String).ilike(like), PendingPayment.tags_text.ilike(like),
-            Account.name.ilike(like),
-            PendingPayment.category.has(or_(Category.name.ilike(like), Category.parent.has(Category.name.ilike(like)))),
-        ))
+        else:
+            like = f"%{needle}%"
+            filters.append(or_(
+                cast(PendingPayment.id, String).ilike(like), PendingPayment.kind.ilike(like),
+                PendingPayment.description.ilike(like), cast(PendingPayment.due_on, String).ilike(like),
+                PendingPayment.due_time.ilike(like), PendingPayment.currency.ilike(like),
+                cast(amount, String).ilike(like), PendingPayment.tags_text.ilike(like),
+                Account.name.ilike(like),
+                PendingPayment.category.has(or_(Category.name.ilike(like), Category.parent.has(Category.name.ilike(like)))),
+            ))
     safe_sort = sort_by if sort_by in {"date","id","type","description","amount","category","status"} else "date"
     desc = sort_direction.lower() == "desc"
     sort_col = {
