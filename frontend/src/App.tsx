@@ -61,6 +61,7 @@ const datePartsInAppTimeZone=(date:Date)=>{const parts=new Intl.DateTimeFormat('
 const localNow=()=>{const d=new Date();const parts=datePartsInAppTimeZone(d);const timeParts=new Intl.DateTimeFormat('en-GB',{timeZone:APP_TIME_ZONE,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d);const part=(type:string)=>timeParts.find(item=>item.type===type)?.value||'00';return {date:`${parts.year}-${String(parts.month).padStart(2,'0')}-${String(parts.day).padStart(2,'0')}`,time:`${part('hour')}:${part('minute')}`};};
 const appDateStart=(date:string)=>new Date(`${date}T00:00:00+05:30`).getTime();
 const appDateEndExclusive=(date:string)=>new Date(`${date}T00:00:00+05:30`).getTime()+86400000;
+const recordEventTimestamp=(record:Pick<Tx,'occurred_on'|'occurred_time'>)=>{const time=/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(record.occurred_time||'')?record.occurred_time:'12:00';return Date.parse(`${record.occurred_on}T${time}:00+05:30`);};
 const today=()=>localNow().date;
 const currentTime=()=>localNow().time;
 const recordUid=(t:Tx)=>`${t.kind==='transfer'?'TRF':t.kind==='income'?'INC':'EXP'}-${String(t.id).padStart(6,'0')}`;
@@ -87,20 +88,23 @@ export default function App(){
   const sessionKey=sessionId||accessToken;
   const localSignOut=async()=>{await supabase.auth.signOut({scope:'local'});};
   let validationInFlight=false;
-  const validateSession=async(blockUi=false)=>{
-   if(!alive)return;
-   if(blockUi)setCheckingSession(true);
-   if(validationInFlight)return;
+  let hasVerifiedSession=verifiedSessionId===sessionKey;
+  const validateSession=async()=>{
+   if(!alive||validationInFlight)return;
    validationInFlight=true;
    try{
     const response=await fetch(API+'/security/session',{method:'GET',cache:'no-store',headers:{Authorization:'Bearer '+accessToken}});
     if(response.status===401||response.status===403||response.status===423){await localSignOut();return;}
     if(!response.ok)throw new Error('The security service is temporarily unavailable.');
-    if(alive){setSessionCheckError('');setVerifiedSessionId(sessionKey);}
-   }catch(error){if(alive)setSessionCheckError(sessionVerificationError(error));}
-   finally{validationInFlight=false;if(alive)setCheckingSession(false);}
+    if(alive){hasVerifiedSession=true;setSessionCheckError('');setVerifiedSessionId(sessionKey);}
+   }catch(error){
+    // Once verified, keep the existing app mounted during transient offline/API failures.
+    // Realtime invalidations and the next successful validation still enforce sign-out.
+    if(alive&&!hasVerifiedSession)setSessionCheckError(sessionVerificationError(error));
+   }finally{validationInFlight=false;if(alive)setCheckingSession(false);}
   };
-  setCheckingSession(true);setSessionCheckError('');
+  if(!hasVerifiedSession){setCheckingSession(true);setSessionCheckError('');}
+  else{setCheckingSession(false);setSessionCheckError('');}
   const channel=supabase.channel('myfi-security:'+session.user.id,{config:{private:true}})
    .on('broadcast',{event:'session_invalidated'},({payload})=>{
     if(!alive||!payload||!sessionId)return;
@@ -114,8 +118,8 @@ export default function App(){
     if(shouldSignOut)void localSignOut();
    })
    .subscribe((status)=>{if(status==='SUBSCRIBED')void validateSession();});
-  const onVisibility=()=>{if(document.visibilityState==='visible')void validateSession(true);};
-  const onOnline=()=>{if(document.visibilityState==='visible')void validateSession(true);};
+  const onVisibility=()=>{if(document.visibilityState==='visible')void validateSession();};
+  const onOnline=()=>{if(document.visibilityState==='visible')void validateSession();};
   const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void validateSession();},300000);
   document.addEventListener('visibilitychange',onVisibility);
   window.addEventListener('online',onOnline);
@@ -169,7 +173,7 @@ function FinanceApp({onLogout}:{onLogout:()=>Promise<void>}){
  function playPinSound(kind:'tap'|'backspace'|'error'|'success'|'lock'|'reset'){try{const AudioContextConstructor=window.AudioContext;if(!AudioContextConstructor)return;const context=new AudioContextConstructor();const oscillator=context.createOscillator();const gain=context.createGain();const now=context.currentTime;const duration=kind==='success'||kind==='reset'?0.22:0.16;const frequencies:{[key:string]:number}={tap:620,backspace:420,error:190,success:660,lock:300,reset:540};oscillator.type=kind==='error'?'triangle':'sine';oscillator.frequency.setValueAtTime(frequencies[kind],now);if(kind==='success')oscillator.frequency.setValueAtTime(880,now+0.1);if(kind==='lock')oscillator.frequency.exponentialRampToValueAtTime(180,now+duration);if(kind==='reset')oscillator.frequency.setValueAtTime(740,now+0.1);gain.gain.setValueAtTime(0.0001,now);gain.gain.exponentialRampToValueAtTime(0.09,now+0.012);gain.gain.exponentialRampToValueAtTime(0.0001,now+duration);oscillator.connect(gain);gain.connect(context.destination);oscillator.start(now);oscillator.stop(now+duration);oscillator.onended=()=>{void context.close();};}catch{}}
  async function submitAccountsPin(){try{const result=await request<{success:boolean;attempts_remaining:number;locked:boolean}>('/security/pin/verify',{method:'POST',body:JSON.stringify({pin:pinInput})});setPinAttempts(3-result.attempts_remaining);setPinInput('');if(result.locked){playPinSound('error');setPinError('Incorrect PIN. All sessions have been signed out.');await onLogout();return;}if(result.success){playPinSound('success');setPinError('');setLockSecondsLeft(lockDurationMinutes*60);setAccountsUnlocked(true);return;}playPinSound('error');setPinError(`Incorrect PIN, ${result.attempts_remaining} attempts are remaining`);}catch(e){setPinInput('');setPinError((e as Error).message||'Unable to verify PIN.');}}
  function lockAccountsNow(){playPinSound('lock');setAccountsUnlocked(false);setLockSecondsLeft(0);setPinInput('');setPinError('');}
- async function saveRecoveryPin(e:FormEvent){e.preventDefault();setRecoveryPinError('');if(!/^[0-9]{4}$/.test(recoveryPin)){setRecoveryPinError('Enter a 4-digit PIN.');return;}if(recoveryPin!==confirmRecoveryPin){setRecoveryPinError('The PIN entries do not match.');return;}setRecoveryPinBusy(true);try{await request('/security/pin',{method:'POST',body:JSON.stringify({pin:recoveryPin,recovery:true})});setMustChangePin(false);setAccountsPinConfigured(true);setAccountsUnlocked(false);setPinInput('');setPinError('');setLockSecondsLeft(0);setRecoveryPin('');setConfirmRecoveryPin('');setPinSettingsMessage('PIN reset successfully. Enter the new PIN to unlock Accounts.');setError('');await loadDatasets(allDatasets);}catch(error){setRecoveryPinError((error as Error).message||'Could not reset the PIN.');}finally{setRecoveryPinBusy(false);}}
+ async function saveRecoveryPin(e:FormEvent){e.preventDefault();setRecoveryPinError('');if(!/^[0-9]{4}$/.test(recoveryPin)){setRecoveryPinError('Enter a 4-digit PIN.');return;}if(recoveryPin!==confirmRecoveryPin){setRecoveryPinError('The PIN entries do not match.');return;}setRecoveryPinBusy(true);try{await request('/security/pin',{method:'POST',body:JSON.stringify({pin:recoveryPin,recovery:true})});setMustChangePin(false);setAccountsPinConfigured(true);setAccountsUnlocked(false);setPinInput('');setPinError('');setLockSecondsLeft(0);setRecoveryPin('');setConfirmRecoveryPin('');setPinSettingsMessage('');setError('');await loadDatasets(allDatasets);setNotice('PIN reset successfully. Enter the new PIN to unlock Accounts.');}catch(error){setRecoveryPinError((error as Error).message||'Could not reset the PIN.');}finally{setRecoveryPinBusy(false);}}
   async function resetAccountsPin(){setPinSettingsError('');setPinSettingsMessage('');try{const sessionId=getJwtSessionId((await supabase.auth.getSession()).data.session?.access_token||'');if(sessionId)sessionStorage.setItem('myfi-session-revocation-origin','all:'+sessionId);await request('/security/pin/reset',{method:'POST'});await onLogout();}catch(error){sessionStorage.removeItem('myfi-session-revocation-origin');setPinSettingsError((error as Error).message||'Could not reset the PIN.');}}
   async function saveAccountsPin(e:FormEvent){e.preventDefault();setPinSettingsError('');setPinSettingsMessage('');if(!/^[0-9]{4}$/.test(newAccountsPin)){setPinSettingsError('Enter a 4-digit PIN.');return;}if(newAccountsPin!==confirmAccountsPin){setPinSettingsError('The PIN entries do not match.');return;}if(!/^[0-9]{4}$/.test(currentAccountsPin)){setPinSettingsError('Enter your current 4-digit PIN to update it.');return;}try{await request('/security/pin',{method:'POST',body:JSON.stringify({pin:newAccountsPin,current_pin:currentAccountsPin})});setAccountsPinConfigured(true);setAccountsUnlocked(false);setPinInput('');setPinError('');setLockSecondsLeft(0);setNewAccountsPin('');setConfirmAccountsPin('');setCurrentAccountsPin('');setShowPinUpdateModal(false);setPinSettingsMessage('PIN updated. Other devices have been signed out. Enter the new PIN to unlock Accounts.');}catch(error){setPinSettingsError((error as Error).message||'Could not save the Accounts PIN.');}}
  async function savePasswordUpdate(e:FormEvent){
@@ -247,23 +251,39 @@ function FinanceApp({onLogout}:{onLogout:()=>Promise<void>}){
  const wealthData=useMemo(()=>{
   if(!chartCurrency||!chartTo||chartFrom>chartTo||wealthAccounts.length===0)return [];
   const accountIds=new Set(wealthAccounts.map(a=>a.id));
-  const datedRecords=chartTransactions.filter(t=>t.created_at&&Number.isFinite(Date.parse(t.created_at)));
   const rangeStart=appDateStart(chartFrom);
   const rangeEnd=appDateEndExclusive(chartTo);
   const balances=new Map<number,number>();
   wealthAccounts.forEach(a=>balances.set(a.id,Number(a.opening_balance)||0));
-  const records=[...datedRecords].sort((a,b)=>Date.parse(a.created_at!)-Date.parse(b.created_at!)||a.id-b.id||String(a.record_type||'').localeCompare(String(b.record_type||'')));
-  const applyRecord=(t:Tx)=>{if(t.kind==='transfer'){
+  // Use the user-entered financial event date/time, not created_at (record-save time).
+  // Transfers have historically not exposed created_at and must still be replayed.
+  const records=chartTransactions
+   .map(record=>({record,eventTime:recordEventTimestamp(record)}))
+   .filter(item=>Number.isFinite(item.eventTime))
+   .sort((a,b)=>a.eventTime-b.eventTime||a.record.id-b.record.id||String(a.record.record_type||a.record.kind).localeCompare(String(b.record.record_type||b.record.kind)));
+  const applyRecord=(t:Tx)=>{
+   if(t.kind==='transfer'){
     if(t.source_account_id&&accountIds.has(t.source_account_id)&&t.source_currency===chartCurrency)balances.set(t.source_account_id,(balances.get(t.source_account_id)||0)-Number(t.source_amount||t.amount));
     if(t.destination_account_id&&accountIds.has(t.destination_account_id)&&t.destination_currency===chartCurrency)balances.set(t.destination_account_id,(balances.get(t.destination_account_id)||0)+Number(t.destination_amount||0));
    }else if(accountIds.has(t.account_id)&&t.currency===chartCurrency){
     balances.set(t.account_id,(balances.get(t.account_id)||0)+(t.kind==='income'?Number(t.amount):-Number(t.amount)));
-   }};
-  records.filter(t=>Date.parse(t.created_at!)<rangeStart).forEach(applyRecord);
+   }
+  };
+  // Reconstruct the opening balance for the selected range from every earlier event.
+  records.filter(item=>item.eventTime<rangeStart).forEach(item=>applyRecord(item.record));
   const points:Record<string,string|number>[]=[];
-  const snapshot=(timestamp:string)=>{const row:Record<string,string|number>={date:timestamp};wealthAccounts.forEach(a=>{row['account_'+a.id]=balances.get(a.id)||0;});if(wealthAccounts.length>1)row.total=wealthAccounts.reduce((sum,a)=>sum+(balances.get(a.id)||0),0);points.push(row);};
-  snapshot(new Date(rangeStart).toISOString());
-  records.forEach(t=>{const savedAt=Date.parse(t.created_at!);if(savedAt<rangeStart||savedAt>=rangeEnd)return;const before=wealthAccounts.reduce((sum,a)=>sum+(balances.get(a.id)||0),0);applyRecord(t);const after=wealthAccounts.reduce((sum,a)=>sum+(balances.get(a.id)||0),0);if(before!==after||t.kind==='transfer')snapshot(new Date(savedAt).toISOString());});
+  const snapshot=(timestamp:number)=>{const row:Record<string,string|number>={date:new Date(timestamp).toISOString()};wealthAccounts.forEach(a=>{row['account_'+a.id]=balances.get(a.id)||0;});if(wealthAccounts.length>1)row.total=wealthAccounts.reduce((sum,a)=>sum+(balances.get(a.id)||0),0);points.push(row);};
+  snapshot(rangeStart);
+  // Events sharing the same minute are applied together so table-ID ordering cannot
+  // create artificial intermediate balances at an identical event timestamp.
+  for(let index=0;index<records.length;){
+   const eventTime=records[index].eventTime;
+   if(eventTime<rangeStart||eventTime>=rangeEnd){index++;continue;}
+   const before=wealthAccounts.map(account=>balances.get(account.id)||0);
+   while(index<records.length&&records[index].eventTime===eventTime){applyRecord(records[index].record);index++;}
+   const changed=wealthAccounts.some((account,accountIndex)=>(balances.get(account.id)||0)!==before[accountIndex]);
+   if(changed)snapshot(eventTime);
+  }
   return points;
  },[chartTransactions,chartCurrency,chartTo,chartFrom,wealthAccounts]);
  const wealthSeries=useMemo(()=>{const colors=['#4f73df','#36a783','#9674d8','#e47767','#45a9c7','#a4b84b','#d66ca7','#78869b','#df8d45'];return wealthAccounts.map((account,index)=>({account,key:'account_'+account.id,color:colors[index%colors.length]}));},[wealthAccounts]);
