@@ -1182,7 +1182,8 @@ def list_pending_payments(
         uid_type, separator, uid_value = needle.upper().partition("-")
         uid_query = bool(separator and uid_type in {"INC", "EXP"} and uid_value.isdigit())
         if uid_query:
-            filters.extend((PendingPayment.id == int(uid_value), PendingPayment.kind == ("income" if uid_type == "INC" else "expense")))
+            filters.extend((or_(PendingPayment.id == int(uid_value), PendingPayment.completed_transaction_id == int(uid_value)),
+                PendingPayment.kind == ("income" if uid_type == "INC" else "expense")))
         elif needle.upper() in {"INC", "EXP"}:
             filters.append(PendingPayment.kind == ("income" if needle.upper() == "INC" else "expense"))
         elif needle.lower() in {"completed", "done"}:
@@ -1195,8 +1196,8 @@ def list_pending_payments(
                 cast(PendingPayment.id, String).ilike(like), PendingPayment.kind.ilike(like),
                 PendingPayment.description.ilike(like), cast(PendingPayment.due_on, String).ilike(like),
                 PendingPayment.due_time.ilike(like), PendingPayment.currency.ilike(like),
-                cast(amount, String).ilike(like), PendingPayment.tags_text.ilike(like),
-                Account.name.ilike(like),
+                cast(amount, String).ilike(like), cast(PendingPayment.completed_transaction_id, String).ilike(like),
+                PendingPayment.tags_text.ilike(like), Account.name.ilike(like),
                 PendingPayment.category.has(or_(Category.name.ilike(like), Category.parent.has(Category.name.ilike(like)))),
             ))
     safe_sort = sort_by if sort_by in {"date","id","type","description","amount","category","status"} else "date"
