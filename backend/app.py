@@ -21,8 +21,8 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Query, Response, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator, model_validator
-from sqlalchemy import (Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, update,
-                        create_engine, func, or_, select, text)
+from sqlalchemy import (Date, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, update,
+                        case, cast, create_engine, func, or_, select, text)
 from sqlalchemy.orm import (DeclarativeBase, Mapped, Session, joinedload, mapped_column,
                              relationship, selectinload, sessionmaker, aliased)
 
@@ -924,128 +924,104 @@ def delete_tag(tag_id: int, db: Session = Depends(get_db)):
         transfer.tags_text = "\n".join(name for name in (transfer.tags_text or "").split("\n") if name.casefold() != item.name.casefold())
     for pending in db.scalars(select(PendingPayment)).all():
         pending.tags_text = "\n".join(name for name in (pending.tags_text or "").split("\n") if name.casefold() != item.name.casefold())
-    db.delete(item); db.commit(); return Response(status_code=204)
-
-@app.get("/api/transactions")
+    db.delete(item); db.commit(); return Respon@app.get("/api/transactions")
 def list_transactions(
-    q: str = "", kind: str | None = None, account_id: int | None = None,
-    category_id: int | None = None, tag: str | None = None, currency: str | None = None,
-    date_from: date | None = None, date_to: date | None = None,
+    q: str = "", date_from: date | None = None, date_to: date | None = None,
     min_amount: str | None = None, max_amount: str | None = None,
-    limit: int = Query(500, ge=1, le=2000), offset: int = Query(0, ge=0),
+    sort_by: str = "date", sort_direction: str = "desc",
+    page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
-    """Fetch only the rows that can appear on the requested mixed transaction/transfer page."""
-    needed = offset + limit
-    transaction_stmt = (
-        select(Transaction)
-        .options(
-            joinedload(Transaction.account),
-            joinedload(Transaction.category).joinedload(Category.parent),
-            selectinload(Transaction.tags),
-        )
-    )
-    if q.strip():
-        like = f"%{q.strip()}%"
-        transaction_stmt = transaction_stmt.where(or_(
-            Transaction.description.ilike(like),
+    """Return a page from one globally ordered transaction + transfer result set."""
+    currencies = db.scalars(select(Transaction.currency).distinct()).all()
+    transfer_currencies = db.scalars(select(Transfer.source_currency).distinct()).all()
+    def major_amount(column, currency_column, codes):
+        divisor = case(*[(currency_column == code, Decimal(10) ** scale(code)) for code in codes], else_=Decimal(100))
+        return cast(column, Numeric) / divisor
+    tx_amount = major_amount(Transaction.amount_minor, Transaction.currency, currencies)
+    tr_amount = major_amount(Transfer.source_amount_minor, Transfer.source_currency, transfer_currencies)
+    tx_filters, tr_filters = [], []
+    if date_from:
+        tx_filters.append(Transaction.occurred_on >= date_from); tr_filters.append(Transfer.occurred_on >= date_from)
+    if date_to:
+        tx_filters.append(Transaction.occurred_on <= date_to); tr_filters.append(Transfer.occurred_on <= date_to)
+    for raw, operator in ((min_amount, "min"), (max_amount, "max")):
+        if raw not in (None, ""):
+            try:
+                value = Decimal(raw)
+                if not value.is_finite() or value < 0: raise ValueError()
+            except (InvalidOperation, ValueError):
+                raise HTTPException(422, f"Enter a valid {operator}imum amount")
+            tx_filters.append(tx_amount >= value if operator == "min" else tx_amount <= value)
+            tr_filters.append(tr_amount >= value if operator == "min" else tr_amount <= value)
+    if min_amount not in (None, "") and max_amount not in (None, "") and Decimal(min_amount) > Decimal(max_amount):
+        raise HTTPException(422, "Minimum amount cannot exceed maximum amount")
+    needle = q.strip()
+    if needle:
+        like = f"%{needle}%"
+        tx_filters.append(or_(
+            Transaction.description.ilike(like), Transaction.location.ilike(like),
+            Transaction.kind.ilike(like), cast(Transaction.id, String).ilike(like),
+            cast(Transaction.occurred_on, String).ilike(like), Transaction.occurred_time.ilike(like),
+            Transaction.currency.ilike(like), cast(tx_amount, String).ilike(like),
             Transaction.account.has(Account.name.ilike(like)),
-            Transaction.category.has(Category.name.ilike(like)),
+            Transaction.category.has(or_(Category.name.ilike(like), Category.parent.has(Category.name.ilike(like)))),
             Transaction.tags.any(Tag.name.ilike(like)),
         ))
-    if kind in ("income", "expense"):
-        transaction_stmt = transaction_stmt.where(Transaction.kind == kind)
-    if account_id:
-        transaction_stmt = transaction_stmt.where(Transaction.account_id == account_id)
-    if category_id:
-        transaction_stmt = transaction_stmt.where(Transaction.category_id == category_id)
-    if currency:
-        transaction_stmt = transaction_stmt.where(Transaction.currency == currency.upper())
-    if date_from:
-        transaction_stmt = transaction_stmt.where(Transaction.occurred_on >= date_from)
-    if date_to:
-        transaction_stmt = transaction_stmt.where(Transaction.occurred_on <= date_to)
-    if tag:
-        transaction_stmt = transaction_stmt.where(Transaction.tags.any(Tag.name.ilike(tag)))
-    if min_amount or max_amount:
-        if not currency:
-            raise HTTPException(422, "Provide currency when filtering by amount")
-        if min_amount:
-            try:
-                transaction_stmt = transaction_stmt.where(Transaction.amount_minor >= to_minor(min_amount, currency))
-            except ValueError as exc:
-                raise HTTPException(422, str(exc)) from exc
-        if max_amount:
-            try:
-                transaction_stmt = transaction_stmt.where(Transaction.amount_minor <= to_minor(max_amount, currency))
-            except ValueError as exc:
-                raise HTTPException(422, str(exc)) from exc
-
-    transaction_rows = db.scalars(
-        transaction_stmt.order_by(
-            Transaction.occurred_on.desc(), Transaction.occurred_time.desc(), Transaction.id.desc()
-        ).limit(needed)
-    ).unique().all()
-
-    source_account = aliased(Account)
-    destination_account = aliased(Account)
-    transfer_stmt = (
-        select(Transfer, source_account.name, destination_account.name)
-        .join(source_account, Transfer.source_account_id == source_account.id)
-        .join(destination_account, Transfer.destination_account_id == destination_account.id)
-    )
-    if q.strip():
-        like = f"%{q.strip()}%"
-        transfer_stmt = transfer_stmt.where(or_(
-            Transfer.description.ilike(like), source_account.name.ilike(like),
-            destination_account.name.ilike(like), Transfer.tags_text.ilike(like),
+        tr_filters.append(or_(
+            Transfer.description.ilike(like), cast(Transfer.id, String).ilike(like),
+            cast(Transfer.occurred_on, String).ilike(like), Transfer.occurred_time.ilike(like),
+            Transfer.source_currency.ilike(like), Transfer.destination_currency.ilike(like),
+            cast(tr_amount, String).ilike(like), Transfer.tags_text.ilike(like),
+            Transfer.source_account_id.in_(select(Account.id).where(Account.name.ilike(like))),
+            Transfer.destination_account_id.in_(select(Account.id).where(Account.name.ilike(like))),
         ))
-    if account_id:
-        transfer_stmt = transfer_stmt.where(or_(
-            Transfer.source_account_id == account_id,
-            Transfer.destination_account_id == account_id,
-        ))
-    if date_from:
-        transfer_stmt = transfer_stmt.where(Transfer.occurred_on >= date_from)
-    if date_to:
-        transfer_stmt = transfer_stmt.where(Transfer.occurred_on <= date_to)
-    transfer_rows = db.execute(
-        transfer_stmt.order_by(
-            Transfer.occurred_on.desc(), Transfer.occurred_time.desc(), Transfer.id.desc()
-        ).limit(needed)
-    ).all()
-
-    # A top-K slice from each already ordered stream is sufficient to construct
-    # the top-K slice of their merged stream, without loading the full history.
-    transaction_ids = [item.id for item in transaction_rows]
-    pending_linked_ids = set()
-    if transaction_ids:
-        pending_linked_ids = set(db.scalars(
-            select(PendingPayment.completed_transaction_id)
-            .where(PendingPayment.completed_transaction_id.in_(transaction_ids))
-        ).all())
-
+    safe_sort = sort_by if sort_by in {"date","id","type","description","account","amount"} else "date"
+    desc = sort_direction.lower() != "asc"
+    source_account, destination_account = aliased(Account), aliased(Account)
+    tx_sort = {
+        "date": (Transaction.occurred_on, Transaction.occurred_time),
+        "id": (Transaction.id,), "type": (Transaction.kind,),
+        "description": (func.lower(func.coalesce(Transaction.description, "")),),
+        "account": (select(Account.name).where(Account.id == Transaction.account_id).scalar_subquery(),),
+        "amount": (tx_amount,),
+    }[safe_sort]
+    tr_sort = {
+        "date": (Transfer.occurred_on, Transfer.occurred_time),
+        "id": (Transfer.id,), "type": (func.lower("transfer"),),
+        "description": (func.lower(func.coalesce(Transfer.description, "")),),
+        "account": (select(source_account.name).where(source_account.id == Transfer.source_account_id).scalar_subquery(),),
+        "amount": (tr_amount,),
+    }[safe_sort]
+    order = lambda cols: [col.desc() if desc else col.asc() for col in cols]
+    needed = (page - 1) * page_size + page_size
+    tx_stmt = select(Transaction).options(
+        joinedload(Transaction.account), joinedload(Transaction.category).joinedload(Category.parent),
+        selectinload(Transaction.tags),
+    ).where(*tx_filters)
+    tr_stmt = select(Transfer, source_account.name, destination_account.name).join(
+        source_account, Transfer.source_account_id == source_account.id
+    ).join(destination_account, Transfer.destination_account_id == destination_account.id).where(*tr_filters)
+    tx_count = int(db.scalar(select(func.count()).select_from(tx_stmt.order_by(None).subquery())) or 0)
+    tr_count = int(db.scalar(select(func.count()).select_from(tr_stmt.order_by(None).subquery())) or 0)
+    tx_rows = db.scalars(tx_stmt.order_by(*order(tx_sort), Transaction.occurred_on.desc(),
+        Transaction.occurred_time.desc(), Transaction.id.desc()).limit(needed)).unique().all()
+    tr_rows = db.execute(tr_stmt.order_by(*order(tr_sort), Transfer.occurred_on.desc(),
+        Transfer.occurred_time.desc(), Transfer.id.desc()).limit(needed)).all()
+    tx_ids = [item.id for item in tx_rows]
+    linked_ids = set(db.scalars(select(PendingPayment.completed_transaction_id)
+        .where(PendingPayment.completed_transaction_id.in_(tx_ids))).all()) if tx_ids else set()
     result = []
-    for item in transaction_rows:
-        row = transaction_out(item)
-        row["is_pending_origin"] = item.id in pending_linked_ids
-        result.append(row)
-
-    transfer_tag_names = {
-        name.strip()
-        for transfer, _, _ in transfer_rows
-        for name in (transfer.tags_text or "").split("\n")
-        if name.strip()
-    }
+    for item in tx_rows:
+        row = transaction_out(item); row["is_pending_origin"] = item.id in linked_ids; result.append(row)
+    transfer_tag_names = {name.strip() for transfer, _, _ in tr_rows
+        for name in (transfer.tags_text or "").split("\n") if name.strip()}
     tag_colors = {}
     if transfer_tag_names:
-        tag_colors = {
-            item.name.casefold(): item.bg_color
-            for item in db.scalars(select(Tag).where(func.lower(Tag.name).in_([name.casefold() for name in transfer_tag_names]))).all()
-        }
-
-    for transfer, source_name, destination_name in transfer_rows:
-        tag_names = [name for name in (transfer.tags_text or "").split("\n") if name]
+        tag_colors = {item.name.casefold(): item.bg_color for item in db.scalars(
+            select(Tag).where(func.lower(Tag.name).in_([name.casefold() for name in transfer_tag_names]))).all()}
+    for transfer, source_name, destination_name in tr_rows:
+        names = [name for name in (transfer.tags_text or "").split("\n") if name]
         result.append({
             "id": transfer.id, "record_type": "transfer", "kind": "transfer",
             "amount": from_minor(transfer.source_amount_minor, transfer.source_currency),
@@ -1054,21 +1030,27 @@ def list_transactions(
             "occurred_time": transfer.occurred_time, "description": transfer.description,
             "account_id": transfer.source_account_id, "account_name": source_name,
             "category_id": None, "category_name": "Transfer", "category_font_color": "#64748b",
-            "tags": tag_names,
-            "tag_colors": {name: tag_colors[name.casefold()] for name in tag_names if name.casefold() in tag_colors},
-            "source_account_id": transfer.source_account_id,
-            "destination_account_id": transfer.destination_account_id,
+            "tags": names, "tag_colors": {name: tag_colors[name.casefold()] for name in names if name.casefold() in tag_colors},
+            "source_account_id": transfer.source_account_id, "destination_account_id": transfer.destination_account_id,
             "source_amount": from_minor(transfer.source_amount_minor, transfer.source_currency),
             "destination_amount": from_minor(transfer.destination_amount_minor, transfer.destination_currency),
-            "source_currency": transfer.source_currency,
-            "destination_currency": transfer.destination_currency,
+            "source_currency": transfer.source_currency, "destination_currency": transfer.destination_currency,
             "destination_account_name": destination_name,
         })
-
-    result.sort(key=lambda row: (
-        row["occurred_on"], row.get("occurred_time", "12:00"), row["id"]
-    ), reverse=True)
-    return result[offset:offset + limit]
+    def row_key(row):
+        if safe_sort == "date": key = (row["occurred_on"], row.get("occurred_time") or "00:00")
+        elif safe_sort == "id": key = (row["id"],)
+        elif safe_sort == "type": key = (row["kind"].lower(),)
+        elif safe_sort == "description": key = ((row.get("description") or "").lower(),)
+        elif safe_sort == "account": key = ((row.get("account_name") or "").lower(),)
+        else: key = (Decimal(str(row.get("source_amount") if row["kind"] == "transfer" else row["amount"])),)
+        return key + (row["occurred_on"], row.get("occurred_time") or "00:00", row["id"], row["kind"])
+    result.sort(key=row_key, reverse=desc)
+    total = tx_count + tr_count
+    offset = (page - 1) * page_size
+    return {"items": result[offset:offset + page_size], "total": total, "page": page,
+        "page_size": page_size, "total_pages": (total + page_size - 1) // page_size}
+fset:offset + limit]
 
 def pending_out(item: PendingPayment, db: Session | None = None):
     cat = item.category
@@ -1117,19 +1099,65 @@ def pending_tags(data: PendingPaymentIn) -> str:
     return "\n".join(ordered)
 
 @app.get("/api/pending-payments")
-def list_pending_payments(db: Session = Depends(get_db)):
-    rows = db.execute(
-        select(PendingPayment, Account.name)
-        .outerjoin(Account, PendingPayment.account_id == Account.id)
-        .options(joinedload(PendingPayment.category).joinedload(Category.parent))
-        .order_by(PendingPayment.due_on, PendingPayment.due_time, PendingPayment.id)
-    ).all()
+def list_pending_payments(
+    q: str = "", date_from: date | None = None, date_to: date | None = None,
+    min_amount: str | None = None, max_amount: str | None = None,
+    sort_by: str = "date", sort_direction: str = "asc",
+    page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    """Return one filtered page of pending income and expense records."""
+    filters = []
+    if date_from: filters.append(PendingPayment.due_on >= date_from)
+    if date_to: filters.append(PendingPayment.due_on <= date_to)
+    currencies = db.scalars(select(PendingPayment.currency).distinct()).all()
+    divisor = case(*[(PendingPayment.currency == code, Decimal(10) ** scale(code)) for code in currencies], else_=Decimal(100))
+    stored = cast(PendingPayment.amount_minor, Numeric) / divisor
+    amount = case((PendingPayment.amount_value.is_not(None), cast(PendingPayment.amount_value, Numeric)), else_=stored)
+    for raw, is_min in ((min_amount, True), (max_amount, False)):
+        if raw not in (None, ""):
+            try:
+                value = Decimal(raw)
+                if not value.is_finite() or value < 0: raise ValueError()
+            except (InvalidOperation, ValueError):
+                raise HTTPException(422, "Enter a valid amount")
+            filters.append(amount >= value if is_min else amount <= value)
+    if min_amount not in (None, "") and max_amount not in (None, "") and Decimal(min_amount) > Decimal(max_amount):
+        raise HTTPException(422, "Minimum amount cannot exceed maximum amount")
+    needle = q.strip()
+    if needle:
+        like = f"%{needle}%"
+        filters.append(or_(
+            cast(PendingPayment.id, String).ilike(like), PendingPayment.kind.ilike(like),
+            PendingPayment.description.ilike(like), cast(PendingPayment.due_on, String).ilike(like),
+            PendingPayment.due_time.ilike(like), PendingPayment.currency.ilike(like),
+            cast(amount, String).ilike(like), PendingPayment.tags_text.ilike(like),
+            Account.name.ilike(like),
+            PendingPayment.category.has(or_(Category.name.ilike(like), Category.parent.has(Category.name.ilike(like)))),
+        ))
+    safe_sort = sort_by if sort_by in {"date","id","type","description","amount","category","status"} else "date"
+    desc = sort_direction.lower() == "desc"
+    sort_col = {
+        "date": (PendingPayment.due_on, PendingPayment.due_time),
+        "id": (PendingPayment.id,), "type": (PendingPayment.kind,),
+        "description": (func.lower(func.coalesce(PendingPayment.description, "")),),
+        "amount": (amount,),
+        "category": (select(Category.name).where(Category.id == PendingPayment.category_id).scalar_subquery(),),
+        "status": (PendingPayment.completed_transaction_id.is_not(None),),
+    }[safe_sort]
+    ordering = [col.desc() if desc else col.asc() for col in sort_col]
+    total = int(db.scalar(select(func.count(PendingPayment.id)).select_from(PendingPayment)
+        .outerjoin(Account, PendingPayment.account_id == Account.id).where(*filters)) or 0)
+    rows = db.execute(select(PendingPayment, Account.name).outerjoin(Account, PendingPayment.account_id == Account.id)
+        .options(joinedload(PendingPayment.category).joinedload(Category.parent)).where(*filters)
+        .order_by(PendingPayment.completed_transaction_id.is_not(None).asc(), *ordering,
+            PendingPayment.due_on.asc(), PendingPayment.due_time.asc(), PendingPayment.id.asc())
+        .offset((page - 1) * page_size).limit(page_size)).all()
     result = []
     for item, account_name in rows:
-        row = pending_out(item)
-        row["account_name"] = account_name
-        result.append(row)
-    return result
+        row = pending_out(item); row["account_name"] = account_name; result.append(row)
+    return {"items": result, "total": total, "page": page, "page_size": page_size,
+        "total_pages": (total + page_size - 1) // page_size}
 
 @app.post("/api/pending-payments", status_code=201)
 def create_pending_payment(data: PendingPaymentIn, db: Session = Depends(get_db)):
