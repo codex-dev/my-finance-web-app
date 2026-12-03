@@ -4,7 +4,7 @@ A personal finance tracker built to manage accounts, income, expenses, transfers
 
 The project can be run locally in a browser, deployed as a web application, or packaged as a Windows desktop executable.
 
-> **Current application version:** 1.14.0
+> **Current application version:** 1.15.0
 
 ## Contents
 
@@ -341,6 +341,13 @@ The current application version is maintained in both:
 When preparing a release, update both version values and add the release notes to the top of `RELEASE_NOTES` in descending version order. Keep the release notes specific and user-facing.
 
 ### Recent release history
+
+**1.15.0 — Multi-device security and performance improvements (PRs #58, #59)**
+- Added Supabase Realtime security notifications for prompt cross-session invalidation after password changes, PIN resets and PIN lockouts; successful PIN updates preserve the current session while invalidating other sessions.
+- Added session verification when the app resumes or connectivity returns, with a five-minute fallback check while the app is visible.
+- Added a random browser-installation identifier to authenticated API requests. It identifies a browser installation and is not a hardware fingerprint.
+- Reduced unnecessary data reloads by updating transaction and chart caches directly after supported record mutations.
+- Fixed Total Wealth over time transfer history so saved transfers are included in the source and destination account balance calculations.
 
 **1.14.0 — Wealth history, settings refinements and local timezone**
 - TWOT now follows the selected date range, carrying earlier balances forward to the start date and plotting subsequent saved records within that range.
