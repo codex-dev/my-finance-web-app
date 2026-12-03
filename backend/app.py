@@ -1231,6 +1231,30 @@ def list_transfers(db: Session = Depends(get_db)):
     rows = db.scalars(select(Transfer).order_by(Transfer.occurred_on.desc(), Transfer.id.desc())).all()
     return [{"id": t.id, "source_account_id": t.source_account_id, "destination_account_id": t.destination_account_id, "source_amount": from_minor(t.source_amount_minor,t.source_currency), "destination_amount": from_minor(t.destination_amount_minor,t.destination_currency), "source_currency": t.source_currency, "destination_currency": t.destination_currency, "occurred_on": t.occurred_on.isoformat(), "occurred_time": t.occurred_time, "description": t.description} for t in rows]
 
+def transfer_out(t: Transfer, db: Session):
+    source = db.get(Account, t.source_account_id)
+    destination = db.get(Account, t.destination_account_id)
+    tags = [name for name in (t.tags_text or "").split("\n") if name]
+    tag_colors = {}
+    if tags:
+        tag_colors = {
+            item.name: item.bg_color
+            for item in db.scalars(select(Tag).where(func.lower(Tag.name).in_([name.casefold() for name in tags]))).all()
+        }
+    return {
+        "id": t.id, "record_type": "transfer", "kind": "transfer",
+        "source_account_id": t.source_account_id, "destination_account_id": t.destination_account_id,
+        "source_amount": from_minor(t.source_amount_minor, t.source_currency),
+        "destination_amount": from_minor(t.destination_amount_minor, t.destination_currency),
+        "source_currency": t.source_currency, "destination_currency": t.destination_currency,
+        "occurred_on": t.occurred_on.isoformat(), "occurred_time": t.occurred_time,
+        "created_at": (t.created_at.isoformat() + "Z") if t.created_at else None,
+        "description": t.description, "source_account_name": source.name if source else "",
+        "destination_account_name": destination.name if destination else "",
+        "tags": tags, "tag_colors": tag_colors,
+    }
+
+
 @app.post("/api/transfers", status_code=201)
 def create_transfer(data: TransferIn, db: Session = Depends(get_db)):
     source = db.get(Account, data.source_account_id); dest = db.get(Account, data.destination_account_id)
@@ -1244,7 +1268,7 @@ def create_transfer(data: TransferIn, db: Session = Depends(get_db)):
     except ValueError as exc: raise HTTPException(422, str(exc)) from exc
     t = Transfer(source_account_id=source.id, destination_account_id=dest.id, source_amount_minor=source_minor, destination_amount_minor=dest_minor, source_currency=source.currency, destination_currency=dest.currency, occurred_on=data.occurred_on, occurred_time=data.occurred_time, description=data.description.strip(), tags_text="\n".join(x.name for x in get_or_create_tags(db, data.tags)))
     db.add(t); db.commit(); db.refresh(t)
-    return {"id": t.id, "source_account_id": t.source_account_id, "destination_account_id": t.destination_account_id, "source_amount": from_minor(t.source_amount_minor,t.source_currency), "destination_amount": from_minor(t.destination_amount_minor,t.destination_currency), "source_currency": t.source_currency, "destination_currency": t.destination_currency, "occurred_on": t.occurred_on.isoformat(), "occurred_time": t.occurred_time, "description": t.description, "tags": [x for x in (t.tags_text or "").split("\n") if x]}
+    return transfer_out(t, db)
 
 @app.put("/api/transfers/{transfer_id}")
 def update_transfer(transfer_id: int, data: TransferIn, db: Session = Depends(get_db)):
@@ -1261,7 +1285,7 @@ def update_transfer(transfer_id: int, data: TransferIn, db: Session = Depends(ge
     except ValueError as exc: raise HTTPException(422, str(exc)) from exc
     t.source_account_id=source.id; t.destination_account_id=dest.id; t.source_amount_minor=source_minor; t.destination_amount_minor=dest_minor; t.source_currency=source.currency; t.destination_currency=dest.currency; t.occurred_on=data.occurred_on; t.occurred_time=data.occurred_time; t.description=data.description.strip(); t.tags_text="\n".join(x.name for x in get_or_create_tags(db, data.tags))
     db.commit(); db.refresh(t)
-    return {"id":t.id,"source_account_id":t.source_account_id,"destination_account_id":t.destination_account_id,"source_amount":from_minor(t.source_amount_minor,t.source_currency),"destination_amount":from_minor(t.destination_amount_minor,t.destination_currency),"source_currency":t.source_currency,"destination_currency":t.destination_currency,"occurred_on":t.occurred_on.isoformat(),"occurred_time":t.occurred_time,"description":t.description,"tags":[x for x in (t.tags_text or "").split("\n") if x]}
+    return transfer_out(t, db)
 
 @app.delete("/api/transfers/{transfer_id}", status_code=204)
 def delete_transfer(transfer_id: int, db: Session = Depends(get_db)):
