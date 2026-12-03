@@ -197,6 +197,40 @@ def test_pending_payment_rejects_wrong_currency_and_can_be_edited_deleted():
     assert client.delete(f"/api/pending-payments/{pending['id']}").status_code == 204
     assert client.get('/api/pending-payments').json() == []
 
+def test_pending_completion_uses_colombo_local_date_and_time(monkeypatch):
+    account = client.post('/api/accounts', json={'name':'Colombo time account','currency':'LKR','opening_balance':'0'}).json()
+    pending = client.post('/api/pending-payments', json={
+        'kind':'income','amount':'100','due_on':'2026-12-02','description':'Timezone test'
+    }).json()
+    fixed_utc = datetime(2026, 12, 2, 18, 45, tzinfo=__import__('datetime').timezone.utc)
+    monkeypatch.setattr(finance, 'app_now', lambda: fixed_utc.astimezone(finance.APP_TIME_ZONE))
+    completed = client.post(f"/api/pending-payments/{pending['id']}/done", json={'account_id':account['id']})
+    assert completed.status_code == 200, completed.text
+    tx = client.get('/api/transactions').json()[0]
+    assert tx['occurred_on'] == '2026-12-03'
+    assert tx['occurred_time'] == '00:15'
+
+
+def test_manually_entered_transaction_and_transfer_datetime_are_preserved():
+    account = client.post('/api/accounts', json={'name':'Manual datetime account','currency':'LKR','opening_balance':'1000'}).json()
+    other = client.post('/api/accounts', json={'name':'Manual datetime savings','currency':'LKR','opening_balance':'0'}).json()
+    tx = client.post('/api/transactions', json={
+        'kind':'expense','amount':'10','currency':'LKR','occurred_on':'2026-02-14',
+        'occurred_time':'23:47','description':'Manual transaction','account_id':account['id']
+    })
+    assert tx.status_code == 201, tx.text
+    transfer = client.post('/api/transfers', json={
+        'source_account_id':account['id'],'destination_account_id':other['id'],
+        'source_amount':'20','destination_amount':'20','occurred_on':'2026-02-15',
+        'occurred_time':'00:12','description':'Manual transfer'
+    })
+    assert transfer.status_code == 201, transfer.text
+    saved_tx = next(row for row in client.get('/api/transactions').json() if row['id'] == tx.json()['id'])
+    saved_transfer = client.get('/api/transfers').json()[0]
+    assert (saved_tx['occurred_on'], saved_tx['occurred_time']) == ('2026-02-14', '23:47')
+    assert (saved_transfer['occurred_on'], saved_transfer['occurred_time']) == ('2026-02-15', '00:12')
+
+
 def test_pending_income_without_currency_uses_selected_account_currency():
     account = client.post('/api/accounts', json={'name':'Expected income USD','currency':'USD','opening_balance':'0'}).json()
     category = client.post('/api/categories', json={'name':'Consulting income','kind':'income'}).json()
