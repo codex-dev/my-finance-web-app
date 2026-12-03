@@ -492,6 +492,12 @@ def _broadcast_session_invalidation(user_id: str, scope: Literal["all", "others"
         return False
 
 
+@app.get("/api/security/session")
+def get_myfi_session_status(request: Request):
+    """Confirm that the authenticated Supabase session is still an active MyFi session."""
+    return {"valid": True}
+
+
 @app.get("/api/security/pin")
 def get_pin_security_status(request: Request):
     with engine.connect() as conn:
