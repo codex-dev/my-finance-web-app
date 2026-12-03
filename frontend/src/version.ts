@@ -1,14 +1,19 @@
-export const APP_VERSION = '1.15.0';
+export const APP_VERSION = '1.15.1';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.15.1', title: 'TWOT transfer accuracy and notification refinements (PRs #62, #63)', changes: [
+    "Fixed Total Wealth over time history reconstruction so transfers debit the source account and credit the destination account using the financial event date and time; transfer records are no longer discarded because they lack created_at.",
+    "Improved chart balance replay with integer currency minor units and support for backend event-time values in HH:mm, HH:mm:ss and fractional-second formats.",
+    "Standardized Accounts PIN and auto-lock success and error feedback as accessible top-of-screen toast notifications, with automatic dismissal.",
+    "Retained quiet session validation on app resume and network reconnection, and clarified PIN recovery and password-update feedback."
+  ]},
   { version: '1.15.0', title: 'Multi-device security and performance improvements (PRs #58, #59)', changes: [
     "Added Supabase Realtime security notifications so sessions are promptly signed out when account-wide security actions revoke them; PIN updates preserve the current session while invalidating other sessions.",
     "Added session validation on app resume and network reconnection, with a five-minute visible-app fallback check and protection against overlapping validation requests.",
     "Added a random browser-installation identifier to authenticated requests so active sessions can be associated with a browser installation without hardware fingerprinting.",
     "Improved transaction and transfer cache updates after create, edit, duplicate and delete actions to reduce unnecessary dataset reloads.",
-    "Fixed Total Wealth over time transfer history by including transfer creation timestamps, allowing saved transfers to contribute to the source and destination account balances."
   ]},
   { version: '1.14.0', title: 'Wealth history, settings refinements and local timezone', changes: [
     "Made the Total Wealth over time chart respect the selected date range, carrying opening and earlier balances forward to the range start and plotting only records saved within the range.",
