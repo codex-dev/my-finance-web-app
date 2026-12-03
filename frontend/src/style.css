@@ -3811,3 +3811,8 @@ img, svg, canvas, video { max-width:100%; }
 :root[data-theme="dark"] .pin-recovery-dialog h2{color:#f3f4f6!important}
 :root[data-theme="dark"] .pin-recovery-dialog p{color:#cbd5e1!important}
 :root[data-theme="dark"] .accounts-pin-update-form .helper{color:#aebbd0}
+
+.accounts-pin-update-form{gap:15px}
+.accounts-pin-update-form .password-field-label{display:grid;gap:7px}
+.accounts-pin-update-form .password-input-wrap,.accounts-pin-update-form .password-input-wrap input{min-height:50px}
+:root[data-theme="dark"] .accounts-pin-update-form .helper{color:#aebbd0}
