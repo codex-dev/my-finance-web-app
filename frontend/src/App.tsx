@@ -125,7 +125,8 @@ function FinanceApp({onLogout}:{onLogout:()=>Promise<void>}){
   if(currentPassword===newPassword){setPasswordUpdateError('Choose a password different from your current password.');return;}
   setPasswordUpdateBusy(true);
   try{
-   const {data,error:reauthError}=await supabase.auth.signInWithPassword({email:session?.user?.email||'',password:currentPassword});
+   const {data:userData,error:userError}=await supabase.auth.getUser();if(userError||!userData.user?.email)throw new Error('Could not identify the signed-in account. Please sign in again.');
+   const {data,error:reauthError}=await supabase.auth.signInWithPassword({email:userData.user.email,password:currentPassword});
    if(reauthError||!data.session)throw new Error('Current password is incorrect.');
    const {error:updateError}=await supabase.auth.updateUser({password:newPassword});
    if(updateError)throw updateError;
@@ -202,7 +203,6 @@ function FinanceApp({onLogout}:{onLogout:()=>Promise<void>}){
   const records=[...datedRecords].sort((a,b)=>Date.parse(a.created_at!)-Date.parse(b.created_at!)||a.id-b.id||String(a.record_type||'').localeCompare(String(b.record_type||'')));
   records.forEach(t=>{
    const savedAt=Date.parse(t.created_at!);
-   if(savedAt===firstSavedAt)return;
    if(new Date(savedAt).toISOString().slice(0,10)>chartTo)return;
    if(t.kind==='transfer'){
     if(t.source_account_id&&accountIds.has(t.source_account_id)&&t.source_currency===chartCurrency)balances.set(t.source_account_id,(balances.get(t.source_account_id)||0)-Number(t.source_amount||t.amount));
