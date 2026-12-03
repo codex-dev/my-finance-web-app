@@ -66,7 +66,7 @@ const formatFxDate=(value:string)=>{const date=new Date(value);return Number.isN
 function MoneyAmount({amount,currency,rates,sign=''}:{amount:string|number;currency:string;rates:Record<string,number>|null;sign?:string}){const numeric=Number(amount);const perLkr=rates?.[currency.toUpperCase()];const hasRate=typeof perLkr==='number'&&Number.isFinite(perLkr)&&perLkr>0;const equivalent=currency.toUpperCase()!=='LKR'&&Number.isFinite(numeric)&&hasRate?numeric/perLkr!:null;return <span className="money-display"><span>{sign}{money(String(amount),currency)}</span>{equivalent!==null&&<small className="money-lkr-equivalent">{sign}≈ {money(String(equivalent),'LKR')}</small>}</span>;}
 
 export default function App(){
- const [session,setSession]=useState<any>(null); const [checkingSession,setCheckingSession]=useState(true); const [sessionCheckError,setSessionCheckError]=useState('');
+ const [session,setSession]=useState<any>(null); const [checkingSession,setCheckingSession]=useState(true); const [sessionCheckError,setSessionCheckError]=useState(''); const [verifiedSessionId,setVerifiedSessionId]=useState('');
  const [email,setEmail]=useState(''); const [password,setPassword]=useState(''); const [authError,setAuthError]=useState(''); const [authBusy,setAuthBusy]=useState(false);
  useEffect(()=>{
   let alive=true;
@@ -79,13 +79,14 @@ export default function App(){
   let alive=true;
   const accessToken=session.access_token as string;
   const sessionId=getJwtSessionId(accessToken);
+  const sessionKey=sessionId||accessToken;
   const localSignOut=async()=>{await supabase.auth.signOut({scope:'local'});};
   const validateSession=async()=>{
    try{
     const response=await fetch(API+'/security/session',{method:'GET',cache:'no-store',headers:{Authorization:'Bearer '+accessToken}});
     if(response.status===401||response.status===403||response.status===423){await localSignOut();return;}
     if(!response.ok)throw new Error('The security service is temporarily unavailable.');
-    if(alive)setSessionCheckError('');
+    if(alive){setSessionCheckError('');setVerifiedSessionId(sessionKey);}
    }catch(error){if(alive)setSessionCheckError((error as Error).message||'Could not verify this session.');}
    finally{if(alive)setCheckingSession(false);}
   };
@@ -111,7 +112,8 @@ export default function App(){
 
  async function signIn(e:FormEvent){e.preventDefault();setAuthBusy(true);setAuthError('');try{const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});if(error)throw error;}catch(e){setAuthError((e as Error).message)}finally{setAuthBusy(false)}}
  async function signOut(){setEmail('');setPassword('');setAuthError('');await supabase.auth.signOut({scope:'local'});}
- if(checkingSession)return <div className="auth-screen"><div className="auth-card"><h1>My Finance</h1><p>Verifying your secure session…</p></div></div>;
+ const activeSessionKey=session?.access_token?(getJwtSessionId(session.access_token)||session.access_token):'';
+ if(checkingSession||(session&&verifiedSessionId!==activeSessionKey&&!sessionCheckError))return <div className="auth-screen"><div className="auth-card"><h1>My Finance</h1><p>Verifying your secure session…</p></div></div>;
  if(sessionCheckError&&session)return <div className="auth-screen"><div className="auth-card"><h1>My Finance</h1><p>{sessionCheckError}</p><button type="button" className="button primary" onClick={()=>{setCheckingSession(true);setSessionCheckError('');const token=session.access_token;void fetch(API+'/security/session',{headers:{Authorization:'Bearer '+token},cache:'no-store'}).then(r=>{if(r.status===401||r.status===403||r.status===423)return supabase.auth.signOut({scope:'local'});if(!r.ok)throw new Error('Security verification is unavailable.');setSessionCheckError('');}).catch(e=>setSessionCheckError((e as Error).message)).finally(()=>setCheckingSession(false));}}>Retry verification</button><button type="button" className="button secondary" onClick={signOut}>Sign Out</button></div></div>;
  if(!session)return <div className="auth-screen"><form className="auth-card" onSubmit={signIn}><div className="auth-mark"><ShieldCheck size={28}/></div><h1>My Finance</h1><p>Sign in to access your cloud finance records.</p><label>Email<input type="email" required autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label><PasswordField label="Password" value={password} onChange={setPassword} placeholder="Your password" autoComplete="current-password"/>{authError&&<p className="form-error">{authError}</p>}<button className="button primary" disabled={authBusy}>{authBusy?'Signing in…':'Sign In'}</button></form></div>;
  return <FinanceApp onLogout={signOut}/>;
