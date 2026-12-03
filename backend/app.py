@@ -1064,7 +1064,6 @@ def list_transactions(
     offset = (page - 1) * page_size
     return {"items": result[offset:offset + page_size], "total": total, "page": page,
         "page_size": page_size, "total_pages": (total + page_size - 1) // page_size}
-fset:offset + limit]
 
 def pending_out(item: PendingPayment, db: Session | None = None):
     cat = item.category
