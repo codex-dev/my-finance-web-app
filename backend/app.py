@@ -1159,12 +1159,19 @@ def list_pending_payments(
             ))
     safe_sort = sort_by if sort_by in {"date","id","type","description","amount","category","status"} else "date"
     desc = sort_direction.lower() == "desc"
+    category_parent = aliased(Category)
+    category_label = select(
+        func.lower(case(
+            (category_parent.name.is_not(None), func.concat(category_parent.name, " > ", Category.name)),
+            else_=Category.name,
+        ))
+    ).select_from(Category).outerjoin(category_parent, Category.parent_id == category_parent.id).where(Category.id == PendingPayment.category_id).scalar_subquery()
     sort_col = {
         "date": (PendingPayment.due_on, PendingPayment.due_time),
         "id": (PendingPayment.id,), "type": (PendingPayment.kind,),
         "description": (func.lower(func.coalesce(PendingPayment.description, "")),),
         "amount": (amount,),
-        "category": (select(Category.name).where(Category.id == PendingPayment.category_id).scalar_subquery(),),
+        "category": (func.coalesce(category_label, ""),),
         "status": (PendingPayment.completed_transaction_id.is_not(None),),
     }[safe_sort]
     ordering = [col.desc() if desc else col.asc() for col in sort_col]
