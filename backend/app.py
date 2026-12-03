@@ -932,7 +932,7 @@ def delete_tag(tag_id: int, db: Session = Depends(get_db)):
 def list_transactions(
     q: str = "", date_from: date | None = None, date_to: date | None = None,
     min_amount: str | None = None, max_amount: str | None = None,
-    sort_by: str = "date", sort_direction: str = "desc",
+    sort_by: str = "date", sort_direction: str = "desc", group_by: str = "none",
     page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
@@ -1000,7 +1000,8 @@ def list_transactions(
                 Transfer.destination_account_id.in_(select(Account.id).where(Account.name.ilike(like))),
             ))
     safe_sort = sort_by if sort_by in {"date","id","type","description","account","amount"} else "date"
-    desc = sort_direction.lower() != "asc"
+    safe_group = group_by if group_by in {"none","type","month","category","account"} else "none"
+    desc = sort_direction.lower() != "asc
     source_account, destination_account = aliased(Account), aliased(Account)
     tx_sort = {
         "date": (Transaction.occurred_on, Transaction.occurred_time),
@@ -1017,6 +1018,27 @@ def list_transactions(
         "amount": (tr_amount,),
     }[safe_sort]
     order = lambda cols: [col.desc() if desc else col.asc() for col in cols]
+    tx_category_alias, tx_parent_alias = aliased(Category), aliased(Category)
+    tx_category_group = select(func.lower(case(
+        (tx_parent_alias.name.is_not(None), func.concat(tx_parent_alias.name, " > ", tx_category_alias.name)),
+        else_=tx_category_alias.name,
+    ))).select_from(tx_category_alias).outerjoin(tx_parent_alias, tx_category_alias.parent_id == tx_parent_alias.id).where(tx_category_alias.id == Transaction.category_id).scalar_subquery()
+    tx_group_sort = {
+        "type": func.lower(Transaction.kind),
+        "month": func.to_char(Transaction.occurred_on, "YYYY-MM"),
+        "category": func.coalesce(tx_category_group, "uncategorized"),
+        "account": func.lower(select(Account.name).where(Account.id == Transaction.account_id).scalar_subquery()),
+    }
+    tr_group_sort = {
+        "type": func.lower("transfer"),
+        "month": func.to_char(Transfer.occurred_on, "YYYY-MM"),
+        "category": func.lower("transfer"),
+        "account": func.lower(select(func.concat(source_account.name, " → ", destination_account.name))
+            .select_from(source_account).join(destination_account, destination_account.id == Transfer.destination_account_id)
+            .where(source_account.id == Transfer.source_account_id).scalar_subquery()),
+    }
+    tx_group_order = [tx_group_sort[safe_group].asc()] if safe_group != "none" else []
+    tr_group_order = [tr_group_sort[safe_group].asc()] if safe_group != "none" else []
     needed = (page - 1) * page_size + page_size
     tx_stmt = select(Transaction).options(
         joinedload(Transaction.account), joinedload(Transaction.category).joinedload(Category.parent),
@@ -1027,8 +1049,8 @@ def list_transactions(
     ).join(destination_account, Transfer.destination_account_id == destination_account.id).where(*tr_filters)
     tx_count = int(db.scalar(select(func.count(Transaction.id)).where(*tx_filters)) or 0)
     tr_count = int(db.scalar(select(func.count(Transfer.id)).select_from(Transfer).join(source_account, Transfer.source_account_id == source_account.id).join(destination_account, Transfer.destination_account_id == destination_account.id).where(*tr_filters)) or 0)
-    tx_rows = db.scalars(tx_stmt.order_by(*order(tx_sort), *order((Transaction.occurred_on, Transaction.occurred_time, Transaction.id))).limit(needed)).unique().all()
-    tr_rows = db.execute(tr_stmt.order_by(*order(tr_sort), *order((Transfer.occurred_on, Transfer.occurred_time, Transfer.id))).limit(needed)).all()
+    tx_rows = db.scalars(tx_stmt.order_by(*tx_group_order, *order(tx_sort), *order((Transaction.occurred_on, Transaction.occurred_time, Transaction.id))).limit(needed)).unique().all()
+    tr_rows = db.execute(tr_stmt.order_by(*tr_group_order, *order(tr_sort), *order((Transfer.occurred_on, Transfer.occurred_time, Transfer.id))).limit(needed)).all()
     tx_ids = [item.id for item in tx_rows]
     linked_ids = set(db.scalars(select(PendingPayment.completed_transaction_id)
         .where(PendingPayment.completed_transaction_id.in_(tx_ids))).all()) if tx_ids else set()
@@ -1067,6 +1089,14 @@ def list_transactions(
         else: key = (Decimal(str(row.get("source_amount") if row["kind"] == "transfer" else row["amount"])),)
         return key + (row["occurred_on"], row.get("occurred_time") or "00:00", row["id"], row["kind"])
     result.sort(key=row_key, reverse=desc)
+    if safe_group != "none":
+        def group_key(row):
+            if safe_group == "type": value = row["kind"]
+            elif safe_group == "month": value = row["occurred_on"][:7]
+            elif safe_group == "category": value = row.get("category_name") or "Uncategorized"
+            else: value = f'{row.get("account_name") or ""} → {row.get("destination_account_name")}' if row["kind"] == "transfer" else (row.get("account_name") or "")
+            return value.casefold()
+        result.sort(key=group_key)
     total = tx_count + tr_count
     offset = (page - 1) * page_size
     return {"items": result[offset:offset + page_size], "total": total, "page": page,
@@ -1122,7 +1152,7 @@ def pending_tags(data: PendingPaymentIn) -> str:
 def list_pending_payments(
     q: str = "", date_from: date | None = None, date_to: date | None = None,
     min_amount: str | None = None, max_amount: str | None = None,
-    sort_by: str = "date", sort_direction: str = "asc",
+    sort_by: str = "date", sort_direction: str = "asc", group_by: str = "none",
     page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
@@ -1168,6 +1198,7 @@ def list_pending_payments(
                 PendingPayment.category.has(or_(Category.name.ilike(like), Category.parent.has(Category.name.ilike(like)))),
             ))
     safe_sort = sort_by if sort_by in {"date","id","type","description","amount","category","status"} else "date"
+    safe_group = group_by if group_by in {"none","type","month","category","status"} else "none"
     desc = sort_direction.lower() == "desc"
     category_parent = aliased(Category)
     category_label = select(
@@ -1185,11 +1216,18 @@ def list_pending_payments(
         "status": (PendingPayment.completed_transaction_id.is_not(None),),
     }[safe_sort]
     ordering = [col.desc() if desc else col.asc() for col in sort_col]
+    pending_group_sort = {
+        "type": func.lower(PendingPayment.kind),
+        "month": func.to_char(PendingPayment.due_on, "YYYY-MM"),
+        "category": func.coalesce(category_label, "uncategorized"),
+        "status": PendingPayment.completed_transaction_id.is_not(None),
+    }
+    group_ordering = [pending_group_sort[safe_group].asc()] if safe_group != "none" else []
     total = int(db.scalar(select(func.count(PendingPayment.id)).select_from(PendingPayment)
         .outerjoin(Account, PendingPayment.account_id == Account.id).where(*filters)) or 0)
     rows = db.execute(select(PendingPayment, Account.name).outerjoin(Account, PendingPayment.account_id == Account.id)
         .options(joinedload(PendingPayment.category).joinedload(Category.parent)).where(*filters)
-        .order_by(PendingPayment.completed_transaction_id.is_not(None).asc(), *ordering,
+        .order_by(PendingPayment.completed_transaction_id.is_not(None).asc(), *group_ordering, *ordering,
             PendingPayment.due_on.asc(), PendingPayment.due_time.asc(), PendingPayment.id.asc())
         .offset((page - 1) * page_size).limit(page_size)).all()
     result = []
