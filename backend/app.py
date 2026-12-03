@@ -4,6 +4,8 @@ import csv
 import hashlib
 import hmac
 import io
+import json
+import logging
 import os
 import secrets
 import sys
@@ -30,6 +32,8 @@ DATABASE_URL = os.getenv("DATABASE_URL", "")
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
 ALLOWED_USER_ID = os.getenv("ALLOWED_USER_ID", "")
 SUPABASE_JWT_SECRET = os.getenv("SUPABASE_JWT_SECRET", "")
+
+logger = logging.getLogger(__name__)
 
 APP_TIME_ZONE = ZoneInfo("Asia/Colombo")
 
@@ -452,6 +456,42 @@ def _pin_matches(pin: str, salt_hex: str, expected_hash: str) -> bool:
     except (ValueError, TypeError):
         return False
 
+
+def _broadcast_session_invalidation(user_id: str, scope: Literal["all", "others"], source_session_id: str) -> bool:
+    """Notify this user's authenticated MyFi clients to clear their local session and cached UI."""
+    topic = f"myfi-security:{user_id}"
+    payload = {
+        "scope": scope,
+        "source_session_id": source_session_id,
+    }
+    if scope == "others":
+        payload["except_session_id"] = source_session_id
+    try:
+        # Database Broadcast uses a private Realtime topic. The RLS policy in the
+        # companion migration permits only this user to subscribe to this topic.
+        with engine.begin() as conn:
+            conn.execute(
+                text("""
+                    SELECT realtime.send(
+                        CAST(:payload AS jsonb),
+                        'session_invalidated',
+                        :topic,
+                        TRUE
+                    )
+                """),
+                {
+                    "payload": json.dumps(payload, separators=(",", ":")),
+                    "topic": topic,
+                },
+            )
+        return True
+    except Exception:
+        # Session revocation is already committed independently. A Realtime
+        # outage must never roll back or undo the security operation.
+        logger.exception("Could not broadcast MyFi session invalidation for user %s", user_id)
+        return False
+
+
 @app.get("/api/security/pin")
 def get_pin_security_status(request: Request):
     with engine.connect() as conn:
@@ -489,6 +529,8 @@ def verify_accounts_pin(payload: PinVerifyIn, request: Request):
                          {"user_id": user_id})
             conn.execute(text("UPDATE myfi_pin_security SET revoked_before = date_trunc('second', now()), updated_at = now() WHERE user_id = :user_id"),
                          {"user_id": user_id})
+    if failed >= 3:
+        _broadcast_session_invalidation(user_id, "all", request.state.auth_session_id)
     return {"success": False, "attempts_remaining": max(0, 3 - failed), "locked": failed >= 3}
 
 
@@ -505,6 +547,7 @@ def revoke_password_sessions(request: Request):
             text("UPDATE myfi_pin_security SET revoked_before = now(), updated_at = now() WHERE user_id = :user_id"),
             {"user_id": user_id},
         )
+    _broadcast_session_invalidation(user_id, "all", request.state.auth_session_id)
     return {"success": True, "all_sessions_invalidated": True, "sign_in_required": True}
 
 
@@ -520,6 +563,7 @@ def reset_accounts_pin(request: Request):
                      {"user_id": user_id})
         conn.execute(text("UPDATE myfi_auth_sessions SET revoked_at = now() WHERE user_id = :user_id AND revoked_at IS NULL"),
                      {"user_id": user_id})
+    _broadcast_session_invalidation(user_id, "all", request.state.auth_session_id)
     return {"success": True, "all_sessions_invalidated": True, "sign_in_required": True}
 
 
@@ -568,8 +612,10 @@ def update_accounts_pin(payload: PinUpdateIn, request: Request):
                          {"user_id": user_id})
     if invalid_current_pin:
         if failed >= 3:
+            _broadcast_session_invalidation(user_id, "all", current_session_id)
             raise HTTPException(status_code=423, detail="Incorrect current PIN. All sessions have been signed out.")
         raise HTTPException(status_code=400, detail="The current PIN is incorrect.")
+    _broadcast_session_invalidation(user_id, "others", current_session_id)
     return {"success": True, "other_sessions_invalidated": True, "accounts_locked": True}
 
 
