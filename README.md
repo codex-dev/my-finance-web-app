@@ -57,6 +57,7 @@ The project can be run locally in a browser, deployed as a web application, or p
 - View income and expense summaries and charts, including a dashboard spending pie chart that groups subcategory expenses under their main categories.
 - Use the responsive category legend, which wraps long labels to fit narrow mobile screens.
 - Filter chart data by the available reporting controls, including date range, currency and account where applicable.
+- Reconstruct Total Wealth over time from financial event dates, applying both debit and credit legs of account transfers.
 - Show indicative LKR equivalents in chart totals and tooltips when the selected reporting currency is foreign.
 
 ### Personalization and installation
@@ -342,18 +343,30 @@ When preparing a release, update both version values and add the release notes t
 
 ### Recent release history
 
-**1.15.0 — Multi-device security and performance improvements (PRs #58, #59)**
+**1.15.1 — TWOT transfer accuracy and notification refinements (PRs #62, #63)**
+- Fixed Total Wealth over time history reconstruction so transfers debit the source account and credit the destination account using the financial event date and time. Transfer records are no longer excluded because they lack `created_at`.
+- Improved chart balance replay with integer currency minor units and support for backend event-time values in `HH:mm`, `HH:mm:ss` and fractional-second formats.
+- Standardized Accounts PIN and auto-lock success/error feedback as accessible top-of-screen toast notifications with automatic dismissal.
+
+**1.15.0 — Multi-device security and performance improvements (PRs #58–#61)**
 - Added Supabase Realtime security notifications for prompt cross-session invalidation after password changes, PIN resets and PIN lockouts; successful PIN updates preserve the current session while invalidating other sessions.
-- Added session verification when the app resumes or connectivity returns, with a five-minute fallback check while the app is visible.
-- Added a random browser-installation identifier to authenticated API requests. It identifies a browser installation and is not a hardware fingerprint.
-- Reduced unnecessary data reloads by updating transaction and chart caches directly after supported record mutations.
-- Fixed Total Wealth over time transfer history so saved transfers are included in the source and destination account balance calculations.
+- Added session verification on app resume and network reconnection, with a five-minute fallback check while the app is visible.
+- Added a random browser-installation identifier to authenticated API requests; it identifies a browser installation and is not a hardware fingerprint.
+- Improved transaction and transfer cache updates after create, edit, duplicate and delete actions, reducing unnecessary dataset reloads.
+- Improved PIN recovery request handling and session-verification error feedback.
 
 **1.14.0 — Wealth history, settings refinements and local timezone**
-- TWOT now follows the selected date range, carrying earlier balances forward to the start date and plotting subsequent saved records within that range.
+- Made the Total Wealth over time chart respect the selected date range, carrying opening and earlier balances forward to the range start and plotting financial events that occurred within the selected range.
 - Refined Settings search and PIN/password controls, dialog sizing and hidden-balance presentation in transaction history.
 - Standardized displayed timestamps and date-time defaults to Sri Lanka time (`Asia/Colombo`); timestamp storage remains UTC.
 
+**1.13.0 — Shared PIN security and multi-device session protection**
+- Moved the Accounts PIN to the authenticated backend, storing salted scrypt hashes and sharing failed-attempt enforcement across devices.
+- Added account-wide session revocation after repeated incorrect PIN attempts, PIN resets and PIN changes, with mandatory PIN recovery where required.
+
+**1.12.0 — Account privacy and PIN protection**
+- Added the four-digit Accounts PIN lock, configurable auto-lock duration, countdown and manual lock controls.
+- Added account-balance visibility controls and excluded hidden account balances from relevant chart and transaction presentations.
 
 **1.11.1 — Transaction form fixes and mobile layout refinements (PRs #40–#47)**
 - Added insufficient-balance feedback for expense amounts and transfer debits, including edit-aware validation.
