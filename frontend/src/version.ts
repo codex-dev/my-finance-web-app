@@ -1,8 +1,15 @@
-export const APP_VERSION = '1.15.1';
+export const APP_VERSION = '1.16.0';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.16.0', title: 'Persistent record selection and Accounts lock reliability (PRs #66, #67)', changes: [
+    "Preserved multi-record selections across searches, filters, sorting and pagination so a checklist can be built without losing previously selected records.",
+    "Added a selected-records-only view that displays the complete selection together without pagination, with individual deselection and a Clear Selection action.",
+    "Clarified that the select-all checkbox applies to the currently visible records.",
+    "Fixed the Accounts auto-lock countdown so it uses an absolute expiry time and recalculates correctly when the app returns from the background or regains focus."
+  ]},
+
   { version: '1.15.1', title: 'TWOT transfer accuracy and notification refinements (PRs #62, #63)', changes: [
     "Fixed Total Wealth over time history reconstruction so transfers debit the source account and credit the destination account using the financial event date and time; transfer records are no longer discarded because they lack created_at.",
     "Improved chart balance replay with integer currency minor units and support for backend event-time values in HH:mm, HH:mm:ss and fractional-second formats.",
