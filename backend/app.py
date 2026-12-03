@@ -394,7 +394,7 @@ def account_out(a: Account, db: Session):
     return {"id": a.id, "name": a.name, "currency": a.currency, "account_type": a.account_type, "sort_order": a.sort_order, "opening_balance": from_minor(a.opening_balance_minor, a.currency), "balance": from_minor(bal, a.currency)}
 
 def transaction_out(t: Transaction):
-    return {"id": t.id, "kind": t.kind, "amount": from_minor(t.amount_minor, t.currency), "currency": t.currency, "occurred_on": t.occurred_on.isoformat(), "occurred_time": t.occurred_time, "description": t.description, "location": t.location or "", "payment_type_id": t.payment_type_id, "account_id": t.account_id, "account_name": t.account.name, "category_id": t.category_id, "category_name": (f"{t.category.parent.name} > {t.category.name}" if t.category.parent_id and t.category.parent else t.category.name) if t.category else "", "tags": [x.name for x in t.tags], "tag_colors": {x.name: x.bg_color for x in t.tags}, "category_font_color": t.category.font_color if t.category else "#334155"}
+    return {"id": t.id, "kind": t.kind, "amount": from_minor(t.amount_minor, t.currency), "currency": t.currency, "occurred_on": t.occurred_on.isoformat(), "occurred_time": t.occurred_time, "created_at": t.created_at.isoformat() if t.created_at else None, "description": t.description, "location": t.location or "", "payment_type_id": t.payment_type_id, "account_id": t.account_id, "account_name": t.account.name, "category_id": t.category_id, "category_name": (f"{t.category.parent.name} > {t.category.name}" if t.category.parent_id and t.category.parent else t.category.name) if t.category else "", "tags": [x.name for x in t.tags], "tag_colors": {x.name: x.bg_color for x in t.tags}, "category_font_color": t.category.font_color if t.category else "#334155"}
 
 def get_or_create_tags(db: Session, names: list[str]) -> list[Tag]:
     result = []
@@ -482,6 +482,22 @@ def verify_accounts_pin(payload: PinVerifyIn, request: Request):
             conn.execute(text("UPDATE myfi_pin_security SET revoked_before = date_trunc('second', now()), updated_at = now() WHERE user_id = :user_id"),
                          {"user_id": user_id})
     return {"success": False, "attempts_remaining": max(0, 3 - failed), "locked": failed >= 3}
+
+
+@app.post("/api/security/password/revoke-sessions")
+def revoke_password_sessions(request: Request):
+    """Invalidate every MyFi application session after a Supabase password change."""
+    user_id = request.state.auth_user_id
+    with engine.begin() as conn:
+        conn.execute(
+            text("UPDATE myfi_auth_sessions SET revoked_at = now() WHERE user_id = :user_id AND revoked_at IS NULL"),
+            {"user_id": user_id},
+        )
+        conn.execute(
+            text("UPDATE myfi_pin_security SET revoked_before = now(), updated_at = now() WHERE user_id = :user_id"),
+            {"user_id": user_id},
+        )
+    return {"success": True, "all_sessions_invalidated": True, "sign_in_required": True}
 
 
 @app.post("/api/security/pin/reset")
@@ -969,6 +985,7 @@ def list_transactions(
             "id": transfer.id, "record_type": "transfer", "kind": "transfer",
             "amount": from_minor(transfer.source_amount_minor, transfer.source_currency),
             "currency": transfer.source_currency, "occurred_on": transfer.occurred_on.isoformat(),
+            "created_at": transfer.created_at.isoformat() if transfer.created_at else None,
             "occurred_time": transfer.occurred_time, "description": transfer.description,
             "account_id": transfer.source_account_id, "account_name": source_name,
             "category_id": None, "category_name": "Transfer", "category_font_color": "#64748b",
