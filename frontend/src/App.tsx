@@ -66,15 +66,16 @@ const formatFxDate=(value:string)=>{const date=new Date(value);return Number.isN
 function MoneyAmount({amount,currency,rates,sign=''}:{amount:string|number;currency:string;rates:Record<string,number>|null;sign?:string}){const numeric=Number(amount);const perLkr=rates?.[currency.toUpperCase()];const hasRate=typeof perLkr==='number'&&Number.isFinite(perLkr)&&perLkr>0;const equivalent=currency.toUpperCase()!=='LKR'&&Number.isFinite(numeric)&&hasRate?numeric/perLkr!:null;return <span className="money-display"><span>{sign}{money(String(amount),currency)}</span>{equivalent!==null&&<small className="money-lkr-equivalent">{sign}≈ {money(String(equivalent),'LKR')}</small>}</span>;}
 
 export default function App(){
- const [session,setSession]=useState<any>(null); const [checkingSession,setCheckingSession]=useState(true); const [sessionCheckError,setSessionCheckError]=useState(''); const [verifiedSessionId,setVerifiedSessionId]=useState('');
+ const [session,setSession]=useState<any>(null); const [authInitialized,setAuthInitialized]=useState(false); const [checkingSession,setCheckingSession]=useState(true); const [sessionCheckError,setSessionCheckError]=useState(''); const [verifiedSessionId,setVerifiedSessionId]=useState('');
  const [email,setEmail]=useState(''); const [password,setPassword]=useState(''); const [authError,setAuthError]=useState(''); const [authBusy,setAuthBusy]=useState(false);
  useEffect(()=>{
   let alive=true;
-  supabase.auth.getSession().then(({data})=>{if(alive)setSession(data.session)});
+  supabase.auth.getSession().then(({data})=>{if(alive){setSession(data.session);setAuthInitialized(true)}});
   const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,nextSession)=>setSession(nextSession));
   return ()=>{alive=false;subscription.unsubscribe()};
  },[]);
  useEffect(()=>{
+  if(!authInitialized)return;
   if(!session?.access_token){setCheckingSession(false);setSessionCheckError('');return;}
   let alive=true;
   const accessToken=session.access_token as string;
@@ -109,7 +110,7 @@ export default function App(){
   document.addEventListener('visibilitychange',onVisibility);
   void validateSession();
   return ()=>{alive=false;window.clearInterval(timer);document.removeEventListener('visibilitychange',onVisibility);void supabase.removeChannel(channel);};
- },[session?.access_token,session?.user?.id]);
+ },[authInitialized,session?.access_token,session?.user?.id]);
 
  async function signIn(e:FormEvent){e.preventDefault();setAuthBusy(true);setAuthError('');try{const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});if(error)throw error;}catch(e){setAuthError((e as Error).message)}finally{setAuthBusy(false)}}
  async function signOut(){setEmail('');setPassword('');setAuthError('');await supabase.auth.signOut({scope:'local'});}
