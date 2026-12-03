@@ -101,7 +101,7 @@ export default function App(){
     const shouldSignOut=scope==='all'?!isOriginTab:scope==='others'&&payload.except_session_id!==sessionId;
     if(shouldSignOut)void localSignOut();
    })
-   .subscribe();
+   .subscribe((status)=>{if(status==='SUBSCRIBED')void validateSession();});
   const onVisibility=()=>{if(document.visibilityState==='visible')void validateSession();};
   const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void validateSession();},45000);
   document.addEventListener('visibilitychange',onVisibility);
@@ -178,7 +178,7 @@ function FinanceApp({onLogout}:{onLogout:()=>Promise<void>}){
    const sessionId=getJwtSessionId(accessToken);if(sessionId)sessionStorage.setItem('myfi-session-revocation-origin','all:'+sessionId);
    const response=await fetch(API+'/security/password/revoke-sessions',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:`Bearer ${accessToken}`}});
    if(!response.ok){sessionStorage.removeItem('myfi-session-revocation-origin');const detail=await response.json().catch(()=>({}));throw new Error(detail.detail||'Password updated, but session invalidation could not be confirmed. Please sign out and retry session security.');}
-   await supabase.auth.signOut({scope:'global'});sessionStorage.removeItem('myfi-session-revocation-origin');
+   await supabase.auth.signOut({scope:'global'}).catch(()=>{});sessionStorage.removeItem('myfi-session-revocation-origin');
    setCurrentPassword('');setNewPassword('');setConfirmNewPassword('');setShowPasswordUpdateModal(false);
    await onLogout();
   }catch(error){setPasswordUpdateError((error as Error).message||'Could not update password.');}
