@@ -4095,3 +4095,45 @@ img, svg, canvas, video { max-width:100%; }
   --globe-secondary: #258bdc;
   --globe-highlight: #bcecff;
 }
+
+
+/* Restore the pre-animation dashboard metric placement: globe above a two-tile row. */
+.hero.dashboard-globe-hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 350px;
+  min-height: 350px;
+  margin: 0 auto 18px;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.hero-art.global-network {
+  flex: 0 0 350px;
+  width: 350px;
+  height: 350px;
+  min-width: 0;
+}
+.metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 18px 0;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .hero.dashboard-globe-hero {
+    width: min(350px, calc(100vw - 26px));
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 1;
+  }
+  .hero.dashboard-globe-hero .hero-art.global-network {
+    flex: 0 0 auto;
+    width: 100%;
+    height: 100%;
+  }
+}
