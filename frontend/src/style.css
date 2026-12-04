@@ -3972,3 +3972,37 @@ img, svg, canvas, video { max-width:100%; }
   .finance-flow::before { animation:none !important; transition:none !important; }
   .finance-flow .flow-pulse { opacity:.75; }
 }
+
+
+/* Final viewport-positioned color picker rules.
+   Reset older absolute/above-trigger declarations; coordinates and sizing are
+   supplied by the component for the current visual viewport. */
+.color-picker-popover {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+  z-index: auto;
+}
+.color-picker-popup {
+  position: fixed;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  display: grid;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 280px;
+  min-width: 0;
+  max-width: none;
+  max-height: none;
+  overflow-x: hidden;
+  padding: 14px;
+  border: 1px solid var(--border-strong, var(--border, #dce2ea));
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  color: var(--text, #29364a);
+  box-shadow: 0 12px 34px rgba(15, 23, 42, .22);
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
