@@ -91,7 +91,7 @@ export default function GlobalNetworkGlobe() {
     let animationFrame = 0;
     let disposed = false;
     let isVisible = typeof IntersectionObserver === 'undefined';
-    let size = 260;
+    let size = 350;
     let pixelRatio = 1;
     let visibilityObserver: IntersectionObserver | null = null;
     let resizeObserver: ResizeObserver | null = null;
@@ -122,7 +122,13 @@ export default function GlobalNetworkGlobe() {
       context.clearRect(0, 0, size, size);
       context.lineCap = 'round';
       context.lineJoin = 'round';
-      context.strokeStyle = '#55bfff';
+      const themeStyles = window.getComputedStyle(canvas);
+      const palette = {
+        primary: themeStyles.getPropertyValue('--globe-primary').trim() || '#1769aa',
+        secondary: themeStyles.getPropertyValue('--globe-secondary').trim() || '#087fcb',
+        highlight: themeStyles.getPropertyValue('--globe-highlight').trim() || '#005a9c'
+      };
+      context.strokeStyle = palette.primary;
 
       const graticule = splitPaths(LONGITUDE_LINES, rotation, center, radius);
       context.lineWidth = 0.8 * scale;
@@ -139,13 +145,6 @@ export default function GlobalNetworkGlobe() {
       context.globalAlpha = 0.9;
       context.stroke(coastlines.front);
 
-      context.globalAlpha = 0.5;
-      context.lineWidth = 1.5 * scale;
-      context.setLineDash([]);
-      context.beginPath();
-      context.arc(center, center, radius, 0, Math.PI * 2);
-      context.stroke();
-
       context.globalAlpha = 0.35;
       context.lineWidth = 1 * scale;
       context.setLineDash([2 * scale, 7 * scale]);
@@ -157,7 +156,7 @@ export default function GlobalNetworkGlobe() {
       context.save();
       context.translate(center, center);
       context.rotate(-elapsed * 5e-5);
-      context.strokeStyle = '#258bdc';
+      context.strokeStyle = palette.secondary;
       context.globalAlpha = 0.65;
       context.lineWidth = 2 * scale;
       context.setLineDash([150 * scale, 40 * scale, 30 * scale, 60 * scale, 220 * scale, 80 * scale]);
@@ -168,7 +167,7 @@ export default function GlobalNetworkGlobe() {
       context.restore();
 
       context.setLineDash([]);
-      context.strokeStyle = '#55bfff';
+      context.strokeStyle = palette.primary;
       context.lineWidth = 1.2 * scale;
       for (let index = 0; index < 72; index += 1) {
         const angle = index * Math.PI / 36;
@@ -189,7 +188,7 @@ export default function GlobalNetworkGlobe() {
         const visibility = Math.min(1, home.z * 3);
         const pulse = (elapsed % 2400) / 2400;
         context.globalAlpha = visibility * (1 - pulse) * 0.9;
-        context.strokeStyle = '#a9e6ff';
+        context.strokeStyle = palette.highlight;
         context.lineWidth = 1.5 * scale;
         context.beginPath();
         context.arc(x, y, (4 + pulse * 16) * scale, 0, Math.PI * 2);
@@ -198,7 +197,7 @@ export default function GlobalNetworkGlobe() {
         context.globalAlpha = visibility;
         context.shadowColor = '#55bfff';
         context.shadowBlur = 12 * scale;
-        context.fillStyle = '#bcecff';
+        context.fillStyle = palette.highlight;
         context.beginPath();
         context.arc(x, y, 4.5 * scale, 0, Math.PI * 2);
         context.fill();
