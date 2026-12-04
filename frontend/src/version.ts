@@ -7,7 +7,7 @@ export const RELEASE_NOTES = [
     "Preserved multi-record selections across searches, filters, sorting and pagination so a checklist can be built without losing previously selected records.",
     "Added a selected-records-only view that displays the complete selection together without pagination, with individual deselection and a Clear Selection action.",
     "Clarified that the select-all checkbox applies to the currently visible records.",
-    "Fixed the Accounts auto-lock countdown so it uses an absolute expiry time and recalculates correctly when the app returns from the background or regains focus."
+    "Fixed the Accounts auto-lock countdown so it uses an absolute expiry time and recalculates correctly when the app returns from the background or regains focus.",
     "Kept the Tags color picker within the mobile viewport and ensured confirmation dialogs remain above it.",
     "Placed transaction locations below descriptions in Dashboard Recent Transactions, matching the Transactions list."
   ]},
