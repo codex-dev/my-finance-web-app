@@ -4133,3 +4133,50 @@ img, svg, canvas, video { max-width:100%; }
     height: 100%;
   }
 }
+
+
+/* Compact dashboard totals and a finance-specific wireframe flow. */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 280px));
+  justify-content: start;
+  gap: 12px;
+  margin: 12px 0 18px;
+}
+.metrics .metric-card {
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 390px) {
+  .metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Keep the finance network transparent and use one theme-aware blue hue. */
+.hero-art.global-network {
+  --globe-color: #1769aa;
+}
+:root[data-theme="dark"] .hero-art.global-network {
+  --globe-color: #72caff;
+}
+.hero-art.global-network .globe-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-art.global-network,
+  .hero-art.global-network * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
