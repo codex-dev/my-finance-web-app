@@ -37,7 +37,7 @@ export default function GlobalNetworkGlobe() {
 
     const loadLand = async () => {
       try {
-        const response = await fetch('/world-land-110m.geojson', { cache: 'force-cache' });
+        const response = await fetch('/world-land-50m.geojson', { cache: 'force-cache' });
         if (!response.ok) throw new Error('Unable to load the bundled world coastline data.');
         land = await response.json() as LandData;
       } catch {
