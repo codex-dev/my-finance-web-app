@@ -3,26 +3,26 @@ export const APP_VERSION = '1.18.0';
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
-  { version: '1.18.0', title: 'Blue global network dashboard animation', changes: [
+  { version: '1.18.0', title: 'Blue global network dashboard animation (PR #75)', changes: [
     "Replaced the previous dashboard illustration with a blue wireframe globe, rotating orbital details, pulsing network points and animated dashed communication paths.",
     "Kept the dashboard hero text-free and made the animation responsive with a reduced-motion fallback."
   ]},
 
-  { version: '1.17.3', title: 'Color picker coordination and dashboard cleanup', changes: [
+  { version: '1.17.3', title: 'Color picker coordination and dashboard cleanup (PR #74)', changes: [
     "Ensure only one Categories & Tags color picker can be open at a time, and close it when switching between the tabs.",
     "Remove the dashboard hero heading and supporting copy while keeping the illustration centred."
   ]},
 
-  { version: '1.17.2', title: 'Fix TypeScript template literal syntax in color picker', changes: [
+  { version: '1.17.2', title: 'Fix TypeScript template literal syntax in color picker (PR #73)', changes: [
     "Corrected escaped template literal delimiters and interpolation markers in the Categories color picker so the frontend TypeScript/JSX source parses correctly."
   ]},
 
-  { version: '1.17.1', title: 'Color picker placement and viewport sizing fix', changes: [
+  { version: '1.17.1', title: 'Color picker placement and viewport sizing fix (PR #72)', changes: [
     "Fixed color picker placement to prefer left/right positioning when the full popup fits, including mobile landscape and portrait edge placements.",
     "Use above/below placement only when the full popup fits; otherwise centre it in the visible viewport and constrain scrolling to the actual viewport height instead of compressing it to the small space beside the trigger."
   ]},
 
-  { version: '1.17.0', title: 'Responsive color picker and animated dashboard overview', changes: [
+  { version: '1.17.0', title: 'Responsive color picker and animated dashboard overview (PR #71)', changes: [
     "Reworked the Categories color picker placement to keep the popup within the visible viewport, separated from its trigger, and usable across portrait, landscape and desktop layouts.",
     "Added viewport, orientation, scrolling and element-size repositioning so the color picker adapts when available screen space changes; constrained popup content scrolls internally.",
     "Introduced a responsive animated financial-flow visual in the Dashboard hero, with a reduced-motion accessibility fallback."
