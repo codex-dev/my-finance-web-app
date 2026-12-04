@@ -4084,14 +4084,14 @@ img, svg, canvas, video { max-width:100%; }
   background: transparent !important;
 }
 
-/* Higher-contrast palette on light surfaces; brighter blue remains legible in dark mode. */
+/* Preserve the original blue wireframe palette in both themes. */
 .hero-art.global-network {
-  --globe-primary: #064f91;
-  --globe-secondary: #0878c5;
-  --globe-highlight: #003d73;
+  --globe-primary: #1769aa;
+  --globe-secondary: #087fcb;
+  --globe-highlight: #005a9c;
 }
 :root[data-theme="dark"] .hero-art.global-network {
-  --globe-primary: #8bd5ff;
-  --globe-secondary: #48aaff;
-  --globe-highlight: #d2f1ff;
+  --globe-primary: #72caff;
+  --globe-secondary: #258bdc;
+  --globe-highlight: #bcecff;
 }
