@@ -4084,16 +4084,12 @@ img, svg, canvas, video { max-width:100%; }
   background: transparent !important;
 }
 
-/* Preserve the original blue wireframe palette in both themes. */
+/* Use one consistent blue hue throughout the globe animation. */
 .hero-art.global-network {
-  --globe-primary: #1769aa;
-  --globe-secondary: #087fcb;
-  --globe-highlight: #005a9c;
+  --globe-color: #1769aa;
 }
 :root[data-theme="dark"] .hero-art.global-network {
-  --globe-primary: #72caff;
-  --globe-secondary: #258bdc;
-  --globe-highlight: #bcecff;
+  --globe-color: #72caff;
 }
 
 
