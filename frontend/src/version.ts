@@ -1,8 +1,13 @@
-export const APP_VERSION = '1.17.2';
+export const APP_VERSION = '1.17.3';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.17.3', title: 'Color picker coordination and dashboard cleanup', changes: [
+    "Ensure only one Categories & Tags color picker can be open at a time, and close it when switching between the tabs.",
+    "Remove the dashboard hero heading and supporting copy while keeping the illustration centred."
+  ]},
+
   { version: '1.17.2', title: 'Fix TypeScript template literal syntax in color picker', changes: [
     "Corrected escaped template literal delimiters and interpolation markers in the Categories color picker so the frontend TypeScript/JSX source parses correctly."
   ]},

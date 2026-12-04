@@ -4006,3 +4006,11 @@ img, svg, canvas, video { max-width:100%; }
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
+
+
+/* Keep the dashboard illustration centred after removing the hero copy. */
+.hero { justify-content:center; }
+.hero-art.finance-flow { align-self:center; width:min(100%,360px); flex:0 1 360px; margin:0; }
+@media (max-width:400px) {
+  .hero-art.finance-flow { display:grid; }
+}
