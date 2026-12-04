@@ -1,8 +1,13 @@
-export const APP_VERSION = '1.18.4';
+export const APP_VERSION = '1.18.5';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.18.5', title: 'Dashboard globe sizing, theme and responsive layout (PR #81)', changes: [
+    "Increased the transparent dashboard globe to 350px square, removed its circular circumference outline, and tuned coastline, graticule, orbital and marker colours for contrast in both light and dark themes.",
+    "Placed the income and expense metric cards in a left-aligned vertical column beside the globe on desktop and mobile landscape; centred the globe above the metric cards on mobile portrait."
+  ]},
+
   { version: '1.18.4', title: 'Match the supplied transparent dashboard globe animation (PR #80)', changes: [
     "Recreated the uploaded Canvas animation: fine front/back coastline and graticule strokes, a subtle globe outline, dotted and segmented orbital rings, perimeter ticks and a pulsing home point, using the existing bundled Natural Earth geography.",
     "Removed the filled ocean/land treatment and network routes/nodes, changed the animation to a blue palette, reduced it to a fixed 260px square in portrait and landscape, and increased rotation speed by 25% while rendering on every animation frame."
