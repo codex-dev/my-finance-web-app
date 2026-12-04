@@ -343,6 +343,10 @@ When preparing a release, update both version values and add the release notes t
 
 ### Recent release history
 
+**1.18.1 — True 3D geographic dashboard globe (PR pending)** 
+- Rebuilt the dashboard visual with a genuine orthographic spherical projection and bundled Natural Earth land polygons, producing recognisable continent and island coastlines surrounded by a dark ocean.
+- Projected the animated network routes and pulsing nodes onto the rotating globe so far-side details are naturally hidden; retained responsive sizing and reduced-motion support.
+
 **1.18.0 — Blue global network dashboard animation (PR #75)**
 - Replaced the previous dashboard illustration with a blue wireframe globe featuring a slow continuous rotation, rotating orbital details, multiple pulsing network points and animated dashed communication paths.
 - Kept the dashboard hero text-free; the decorative SVG/CSS animation does not request location access or make network calls and respects reduced-motion preferences.
