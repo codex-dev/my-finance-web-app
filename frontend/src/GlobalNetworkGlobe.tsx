@@ -20,6 +20,12 @@ const NETWORK_LINKS: [number, number][] = [
   [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [2, 7], [0, 5], [1, 4]
 ];
 
+// Match the supplied reference animation: 0.00008 radians per millisecond.
+const ROTATION_RATE_RADIANS_PER_MS = 0.00008;
+const INITIAL_ROTATION_DEGREES = -25;
+const REDUCED_MOTION_ROTATION_DEGREES = -24;
+const DEGREES_PER_RADIAN = 180 / Math.PI;
+
 export default function GlobalNetworkGlobe() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -28,34 +34,26 @@ export default function GlobalNetworkGlobe() {
     const context = canvas?.getContext('2d');
     if (!canvas || !context) return;
 
-    let land: LandData | null = null;
-    let animationFrame = 0;
-    let lastFrame = 0;
-    let rotation = 0;
-    let disposed = false;
+    const globeElement = canvas.closest('.global-network') as HTMLElement | null;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-    const loadLand = async () => {
-      try {
-        const response = await fetch('/world-land-50m.geojson', { cache: 'force-cache' });
-        if (!response.ok) throw new Error('Unable to load the bundled world coastline data.');
-        land = await response.json() as LandData;
-      } catch {
-        land = null;
-      }
-      if (!disposed) {
-        if (reducedMotion.matches) draw(performance.now());
-        else if (!animationFrame) animationFrame = requestAnimationFrame(draw);
-      }
+    let land: LandData | null = null;
+    let animationFrame = 0;
+    let disposed = false;
+    let isVisible = typeof IntersectionObserver === 'undefined';
+    const animationStart = performance.now();
+    let visibilityObserver: IntersectionObserver | null = null;
+    let resizeObserver: ResizeObserver | null = null;
+
+    const schedule = () => {
+      if (disposed || !isVisible || reducedMotion.matches || animationFrame !== 0) return;
+      animationFrame = requestAnimationFrame(draw);
     };
 
     const draw = (timestamp: number) => {
+      animationFrame = 0;
       if (disposed) return;
-      if (!reducedMotion.matches && timestamp - lastFrame < 32) {
-        animationFrame = requestAnimationFrame(draw);
-        return;
-      }
-      lastFrame = timestamp;
+
       const bounds = canvas.getBoundingClientRect();
       const width = Math.max(1, bounds.width);
       const height = Math.max(1, bounds.height);
@@ -73,7 +71,10 @@ export default function GlobalNetworkGlobe() {
       const centerY = height / 2;
       const radius = Math.min(width * 0.36, height * 0.405);
       const tilt = -14;
-      const currentRotation = reducedMotion.matches ? -24 : rotation;
+      const elapsed = reducedMotion.matches ? 0 : Math.max(0, timestamp - animationStart);
+      const currentRotation = reducedMotion.matches
+        ? REDUCED_MOTION_ROTATION_DEGREES
+        : ((INITIAL_ROTATION_DEGREES + elapsed * ROTATION_RATE_RADIANS_PER_MS * DEGREES_PER_RADIAN) % 360);
       const projection = geoOrthographic()
         .translate([centerX, centerY])
         .scale(radius)
@@ -161,7 +162,7 @@ export default function GlobalNetworkGlobe() {
         const [x, y] = point;
         context.beginPath();
         context.arc(x, y, 4 + pulse * 5, 0, Math.PI * 2);
-        context.strokeStyle = `rgba(104, 219, 255, ${0.22 + pulse * 0.36})`;
+        context.strokeStyle = 'rgba(104, 219, 255, ' + (0.22 + pulse * 0.36) + ')';
         context.lineWidth = 1.2;
         context.stroke();
         context.beginPath();
@@ -191,12 +192,7 @@ export default function GlobalNetworkGlobe() {
       context.stroke();
       context.shadowBlur = 0;
 
-      if (!reducedMotion.matches) {
-        rotation = (rotation + 0.035) % 360;
-        animationFrame = requestAnimationFrame(draw);
-      } else {
-        animationFrame = 0;
-      }
+      if (!reducedMotion.matches && isVisible) schedule();
     };
 
     const onMotionPreferenceChange = () => {
@@ -204,27 +200,71 @@ export default function GlobalNetworkGlobe() {
         cancelAnimationFrame(animationFrame);
         animationFrame = 0;
         draw(performance.now());
-      } else if (!animationFrame) {
-        lastFrame = 0;
-        animationFrame = requestAnimationFrame(draw);
+      } else {
+        schedule();
       }
     };
 
     const onResize = () => {
       if (reducedMotion.matches) draw(performance.now());
+      else schedule();
     };
 
+    const onVisibilityChange = (visible: boolean) => {
+      isVisible = visible;
+      globeElement?.classList.toggle('is-in-view', visible);
+      if (!visible) {
+        cancelAnimationFrame(animationFrame);
+        animationFrame = 0;
+        return;
+      }
+      if (reducedMotion.matches) draw(performance.now());
+      else schedule();
+    };
+
+    const loadLand = async () => {
+      try {
+        const response = await fetch('/world-land-50m.geojson', { cache: 'force-cache' });
+        if (!response.ok) throw new Error('Unable to load the bundled world coastline data.');
+        land = await response.json() as LandData;
+      } catch {
+        land = null;
+      }
+      if (!disposed) {
+        if (reducedMotion.matches) draw(performance.now());
+        else schedule();
+      }
+    };
+
+    if (typeof IntersectionObserver !== 'undefined') {
+      visibilityObserver = new IntersectionObserver(([entry]) => {
+        onVisibilityChange(Boolean(entry?.isIntersecting));
+      }, { threshold: 0.01 });
+      visibilityObserver.observe(globeElement ?? canvas);
+    } else {
+      onVisibilityChange(true);
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(onResize);
+      resizeObserver.observe(globeElement ?? canvas);
+    } else {
+      window.addEventListener('resize', onResize);
+    }
+
     reducedMotion.addEventListener?.('change', onMotionPreferenceChange);
-    window.addEventListener('resize', onResize);
     void loadLand();
-    if (!reducedMotion.matches) animationFrame = requestAnimationFrame(draw);
-    else draw(performance.now());
+    if (reducedMotion.matches) draw(performance.now());
+    else schedule();
 
     return () => {
       disposed = true;
       cancelAnimationFrame(animationFrame);
+      visibilityObserver?.disconnect();
+      resizeObserver?.disconnect();
       reducedMotion.removeEventListener?.('change', onMotionPreferenceChange);
       window.removeEventListener('resize', onResize);
+      globeElement?.classList.remove('is-in-view');
     };
   }, []);
 
