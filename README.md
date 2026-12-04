@@ -343,6 +343,11 @@ When preparing a release, update both version values and add the release notes t
 
 ### Recent release history
 
+**1.18.6 — Dashboard globe border, sharpness and contrast fix (PR #82)**
+- Removed the remaining rectangular frame around the dashboard animation.
+- Increased coastline, graticule, orbital and marker stroke weights and canvas pixel density to make the wireframes visibly sharper.
+- Strengthened the blue palette for light mode and brightened the palette for dark mode.
+
 **1.18.5 — Dashboard globe sizing, theme and responsive layout (PR #81)**
 - Increased the transparent dashboard globe to 350px square and removed its circular circumference outline.
 - Tuned coastline, graticule, orbital and marker colours for clear visibility in both light and dark themes.

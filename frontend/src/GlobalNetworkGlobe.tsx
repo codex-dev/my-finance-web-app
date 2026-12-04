@@ -100,7 +100,7 @@ export default function GlobalNetworkGlobe() {
     const resize = () => {
       const bounds = canvas.getBoundingClientRect();
       size = Math.max(1, Math.min(bounds.width, bounds.height));
-      pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      pixelRatio = Math.min(window.devicePixelRatio || 1, 3);
       const dimension = Math.round(size * pixelRatio);
       if (canvas.width !== dimension || canvas.height !== dimension) {
         canvas.width = dimension;
@@ -131,22 +131,22 @@ export default function GlobalNetworkGlobe() {
       context.strokeStyle = palette.primary;
 
       const graticule = splitPaths(LONGITUDE_LINES, rotation, center, radius);
-      context.lineWidth = 0.8 * scale;
-      context.globalAlpha = 0.05;
+      context.lineWidth = 1.05;
+      context.globalAlpha = 0.12;
       context.stroke(graticule.back);
-      context.globalAlpha = 0.16;
+      context.globalAlpha = 0.28;
       context.stroke(graticule.front);
 
       const coastlines = splitPaths(landLines, rotation, center, radius);
-      context.lineWidth = 0.8 * scale;
-      context.globalAlpha = 0.13;
+      context.lineWidth = 1.15;
+      context.globalAlpha = 0.24;
       context.stroke(coastlines.back);
-      context.lineWidth = 1.3 * scale;
-      context.globalAlpha = 0.9;
+      context.lineWidth = 2;
+      context.globalAlpha = 1;
       context.stroke(coastlines.front);
 
       context.globalAlpha = 0.35;
-      context.lineWidth = 1 * scale;
+      context.lineWidth = 1.25;
       context.setLineDash([2 * scale, 7 * scale]);
       context.lineDashOffset = -elapsed * 0.006;
       context.beginPath();
@@ -158,7 +158,7 @@ export default function GlobalNetworkGlobe() {
       context.rotate(-elapsed * 5e-5);
       context.strokeStyle = palette.secondary;
       context.globalAlpha = 0.65;
-      context.lineWidth = 2 * scale;
+      context.lineWidth = 2.4;
       context.setLineDash([150 * scale, 40 * scale, 30 * scale, 60 * scale, 220 * scale, 80 * scale]);
       context.lineDashOffset = 0;
       context.beginPath();
@@ -168,7 +168,7 @@ export default function GlobalNetworkGlobe() {
 
       context.setLineDash([]);
       context.strokeStyle = palette.primary;
-      context.lineWidth = 1.2 * scale;
+      context.lineWidth = 1.5;
       for (let index = 0; index < 72; index += 1) {
         const angle = index * Math.PI / 36;
         const major = index % 6 === 0;
@@ -189,14 +189,14 @@ export default function GlobalNetworkGlobe() {
         const pulse = (elapsed % 2400) / 2400;
         context.globalAlpha = visibility * (1 - pulse) * 0.9;
         context.strokeStyle = palette.highlight;
-        context.lineWidth = 1.5 * scale;
+        context.lineWidth = 1.8;
         context.beginPath();
         context.arc(x, y, (4 + pulse * 16) * scale, 0, Math.PI * 2);
         context.stroke();
 
         context.globalAlpha = visibility;
         context.shadowColor = '#55bfff';
-        context.shadowBlur = 12 * scale;
+        context.shadowBlur = 16;
         context.fillStyle = palette.highlight;
         context.beginPath();
         context.arc(x, y, 4.5 * scale, 0, Math.PI * 2);
