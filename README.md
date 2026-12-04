@@ -4,7 +4,7 @@ A personal finance tracker built to manage accounts, income, expenses, transfers
 
 The project can be run locally in a browser, deployed as a web application, or packaged as a Windows desktop executable.
 
-> **Current application version:** 1.16.0
+> **Current application version:** 1.18.2
 
 ## Contents
 
@@ -342,6 +342,10 @@ The current application version is maintained in both:
 When preparing a release, update both version values and add the release notes to the top of `RELEASE_NOTES` in descending version order. Keep the release notes specific and user-facing.
 
 ### Recent release history
+
+**1.18.2 — Reference-matched dashboard globe rotation (PR #78)**
+- Matched the supplied globe reference's elapsed-time rotation speed, giving the globe one complete revolution in approximately 79 seconds instead of using frame-dependent increments.
+- Paused canvas and orbital animation while the globe is outside the viewport, resumed at the correct orientation, and retained resize handling and reduced-motion support.
 
 **1.18.1 — True 3D geographic dashboard globe (PRs #76, #77)** 
 - Rebuilt the dashboard visual with a genuine orthographic spherical projection and bundled Natural Earth 1:50m land polygons, producing recognisable continent and island coastlines surrounded by a dark ocean. The bundled public-domain land dataset is from Natural Earth.
