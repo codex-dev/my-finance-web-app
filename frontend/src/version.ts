@@ -3,7 +3,7 @@ export const APP_VERSION = '1.18.1';
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
-  { version: '1.18.1', title: 'Rebuild dashboard globe with true spherical geography (PR #76'), changes: [
+  { version: '1.18.1', title: 'Rebuild dashboard globe with true spherical geography (PR #76)', changes: [
     "Rebuilt the dashboard visual as a true orthographic globe using Natural Earth 1:50m land polygons, with detailed continent and major-island silhouettes, visible ocean and glowing coastlines.",
     "Projected animated network routes and pulsing nodes onto the sphere so far-side geography and connections are naturally clipped; retained responsive sizing and reduced-motion support."
   ]},
