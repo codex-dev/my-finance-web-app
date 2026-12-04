@@ -433,7 +433,7 @@ function ColorPicker({value,onChange,fallback}:{value:string;onChange:(value:str
    const belowSpace=window.innerHeight-rect.bottom-8;
    const preferredTop=belowSpace>=height?rect.bottom+8:rect.top-height-8;
    const top=Math.max(8,Math.min(preferredTop,window.innerHeight-height-8));
-   setPopupStyle({position:'fixed',top,left,bottom:'auto',right:'auto',width,maxWidth:'calc(100vw - 16px)',maxHeight:'calc(100dvh - 16px)',overflowY:'auto',zIndex:19,visibility:'visible'});
+   setPopupStyle({position:'fixed',top,left,bottom:'auto',right:'auto',width,minWidth:0,maxWidth:'calc(100vw - 16px)',maxHeight:'calc(100dvh - 16px)',overflowY:'auto',zIndex:19,visibility:'visible'});
   };
   updatePosition();
   window.addEventListener('resize',updatePosition);
