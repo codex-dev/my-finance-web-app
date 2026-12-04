@@ -4017,62 +4017,34 @@ img, svg, canvas, video { max-width:100%; }
 
 
 
-/* True spherical global-network globe for the text-free Dashboard hero. */
+/* Compact, transparent reference-style dashboard globe. */
 .hero {
-  min-height: 340px;
-  padding: 8px 18px;
-  background: radial-gradient(ellipse at 50% 45%, #103b70 0%, #09264c 49%, #06152e 100%);
+  min-height: 276px;
+  padding: 8px;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
   justify-content: center;
 }
 .hero-art.global-network {
   position: relative;
   display: grid;
   place-items: center;
-  flex: 0 1 560px;
-  width: min(100%, 560px);
-  height: 330px;
-  min-width: 0;
+  flex: 0 0 260px;
+  width: 260px;
+  height: 260px;
+  min-width: 260px;
   margin: 0;
   overflow: visible;
   border: 0;
   border-radius: 0;
-  background: none;
-  isolation: isolate;
+  background: transparent;
 }
-.global-network .globe-canvas,
-.global-network .globe-orbits {
-  position: absolute;
-  inset: 0;
+.global-network .globe-canvas {
   display: block;
   width: 100%;
   height: 100%;
 }
-.global-network .globe-canvas { z-index: 1; }
-.global-network .globe-orbits { z-index: 2; overflow: visible; pointer-events: none; }
-.global-network .globe-orbit {
-  fill: none;
-  stroke: #58c4ff;
-  stroke-width: 1;
-  opacity: .23;
-  transform-origin: 280px 190px;
-}
-.global-network .globe-orbit-a { stroke-dasharray: 2 8; animation: globe-orbit-turn 54s linear infinite; }
-.global-network .globe-orbit-b { opacity: .16; stroke-dasharray: 1 7; animation: globe-orbit-turn 72s linear infinite reverse; }
-.global-network .globe-orbit-c { opacity: .2; stroke-dasharray: 28 10 3 10; animation: globe-orbit-turn 42s linear infinite; }
-.global-network:not(.is-in-view) .globe-orbit { animation-play-state: paused; }
-@keyframes globe-orbit-turn { to { transform: rotate(360deg); } }
-@media (max-width: 760px) {
-  .hero { min-height: 278px; padding: 4px 8px; }
-  .hero-art.global-network { width: min(100%, 470px); height: 270px; flex: 0 1 470px; }
-}
-@media (max-width: 390px) {
-  .hero { min-height: 248px; }
-  .hero-art.global-network { height: 242px; }
-}
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
-  .hero { min-height: 230px; }
-  .hero-art.global-network { height: 220px; width: min(100%, 390px); flex-basis: 390px; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .global-network .globe-orbit { animation: none !important; }
+  .global-network { animation: none !important; }
 }
