@@ -138,12 +138,8 @@ export default function GlobalNetworkGlobe() {
       context.lineCap = 'round';
       context.lineJoin = 'round';
       const themeStyles = window.getComputedStyle(canvas);
-      const palette = {
-        primary: themeStyles.getPropertyValue('--globe-primary').trim() || '#1769aa',
-        secondary: themeStyles.getPropertyValue('--globe-secondary').trim() || '#087fcb',
-        highlight: themeStyles.getPropertyValue('--globe-highlight').trim() || '#005a9c'
-      };
-      context.strokeStyle = palette.primary;
+      const globeColor = themeStyles.getPropertyValue('--globe-color').trim() || '#1769aa';
+      context.strokeStyle = globeColor;
 
       const graticule = splitPaths(LONGITUDE_LINES, rotation, center, radius);
       context.lineWidth = 0.8 * scale;
@@ -171,7 +167,7 @@ export default function GlobalNetworkGlobe() {
       context.save();
       context.translate(center, center);
       context.rotate(-elapsed * 5e-5);
-      context.strokeStyle = palette.secondary;
+      context.strokeStyle = globeColor;
       context.globalAlpha = 0.65;
       context.lineWidth = 2 * scale;
       context.setLineDash([150 * scale, 40 * scale, 30 * scale, 60 * scale, 220 * scale, 80 * scale]);
@@ -182,7 +178,7 @@ export default function GlobalNetworkGlobe() {
       context.restore();
 
       context.setLineDash([]);
-      context.strokeStyle = palette.primary;
+      context.strokeStyle = globeColor;
       context.lineWidth = 1.2 * scale;
       for (let index = 0; index < 72; index += 1) {
         const angle = index * Math.PI / 36;
@@ -203,16 +199,16 @@ export default function GlobalNetworkGlobe() {
         const visibility = Math.min(1, home.z * 3);
         const pulse = (elapsed % 2400) / 2400;
         context.globalAlpha = visibility * (1 - pulse) * 0.9;
-        context.strokeStyle = palette.highlight;
+        context.strokeStyle = globeColor;
         context.lineWidth = 1.5 * scale;
         context.beginPath();
         context.arc(x, y, (4 + pulse * 16) * scale, 0, Math.PI * 2);
         context.stroke();
 
         context.globalAlpha = visibility;
-        context.shadowColor = '#55bfff';
+        context.shadowColor = globeColor;
         context.shadowBlur = 12 * scale;
-        context.fillStyle = palette.highlight;
+        context.fillStyle = globeColor;
         context.beginPath();
         context.arc(x, y, 4.5 * scale, 0, Math.PI * 2);
         context.fill();

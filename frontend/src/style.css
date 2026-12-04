@@ -4055,8 +4055,8 @@ img, svg, canvas, video { max-width:100%; }
 .dashboard-overview .metrics{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;margin:0}
 .dashboard-overview .metric-card{width:100%;min-width:0;text-align:left}
 .dashboard-overview .hero{display:flex;align-items:center;justify-content:center;width:350px;height:350px;min-height:350px;margin:0;padding:0;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none}
-.hero-art.global-network{display:grid;place-items:center;flex:0 0 350px;width:350px;height:350px;min-width:0;margin:0;overflow:visible;border:0;border-radius:0;background:transparent;--globe-primary:#1769aa;--globe-secondary:#087fcb;--globe-highlight:#005a9c}
-:root[data-theme="dark"] .hero-art.global-network{--globe-primary:#72caff;--globe-secondary:#258bdc;--globe-highlight:#bcecff}
+.hero-art.global-network{display:grid;place-items:center;flex:0 0 350px;width:350px;height:350px;min-width:0;margin:0;overflow:visible;border:0;border-radius:0;background:transparent;--globe-color:#1769aa}
+:root[data-theme="dark"] .hero-art.global-network{--globe-color:#72caff}
 .global-network .globe-canvas{display:block;width:100%;height:100%}
 @media(max-width:760px) and (orientation:portrait){
  .dashboard-overview{display:flex;flex-direction:column;align-items:stretch;gap:12px}
@@ -4084,14 +4084,52 @@ img, svg, canvas, video { max-width:100%; }
   background: transparent !important;
 }
 
-/* Preserve the original blue wireframe palette in both themes. */
+/* Use one consistent blue hue throughout the globe animation. */
 .hero-art.global-network {
-  --globe-primary: #1769aa;
-  --globe-secondary: #087fcb;
-  --globe-highlight: #005a9c;
+  --globe-color: #1769aa;
 }
 :root[data-theme="dark"] .hero-art.global-network {
-  --globe-primary: #72caff;
-  --globe-secondary: #258bdc;
-  --globe-highlight: #bcecff;
+  --globe-color: #72caff;
+}
+
+
+/* Restore the pre-animation dashboard metric placement: globe above a two-tile row. */
+.hero.dashboard-globe-hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 350px;
+  min-height: 350px;
+  margin: 0 auto 18px;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.hero-art.global-network {
+  flex: 0 0 350px;
+  width: 350px;
+  height: 350px;
+  min-width: 0;
+}
+.metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 18px 0;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .hero.dashboard-globe-hero {
+    width: min(350px, calc(100vw - 26px));
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 1;
+  }
+  .hero.dashboard-globe-hero .hero-art.global-network {
+    flex: 0 0 auto;
+    width: 100%;
+    height: 100%;
+  }
 }
