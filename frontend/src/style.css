@@ -4056,9 +4056,10 @@ img, svg, canvas, video { max-width:100%; }
   opacity: .23;
   transform-origin: 280px 190px;
 }
-.global-network .globe-orbit-a { stroke-dasharray: 2 8; animation: globe-orbit-turn 54s linear infinite; }
-.global-network .globe-orbit-b { opacity: .16; stroke-dasharray: 1 7; animation: globe-orbit-turn 72s linear infinite reverse; }
-.global-network .globe-orbit-c { opacity: .2; stroke-dasharray: 28 10 3 10; animation: globe-orbit-turn 42s linear infinite; }
+.global-network .globe-orbit-a { stroke-dasharray: 2 8; animation: globe-orbit-turn 126s linear infinite; }
+.global-network .globe-orbit-b { opacity: .16; stroke-dasharray: 1 7; animation: globe-orbit-turn 126s linear infinite reverse; }
+.global-network .globe-orbit-c { opacity: .2; stroke-dasharray: 28 10 3 10; animation: globe-orbit-turn 126s linear infinite; }
+.global-network:not(.is-in-view) .globe-orbit { animation-play-state: paused; }
 @keyframes globe-orbit-turn { to { transform: rotate(360deg); } }
 @media (max-width: 760px) {
   .hero { min-height: 278px; padding: 4px 8px; }
