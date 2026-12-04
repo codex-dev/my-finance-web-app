@@ -343,6 +343,9 @@ When preparing a release, update both version values and add the release notes t
 
 ### Recent release history
 
+**1.18.3 — Dashboard globe GeoJSON TypeScript fix (PR #79)**
+- Replaced the unsupported D3 named type import with the standard GeoJSON `FeatureCollection` type for the bundled land data; the globe's rendering and animation are unchanged.
+
 **1.18.2 — Reference-matched dashboard globe rotation (PR #78)**
 - Matched the supplied globe reference's elapsed-time rotation speed, giving the globe one complete revolution in approximately 79 seconds instead of using frame-dependent increments.
 - Paused canvas and orbital animation while the globe is outside the viewport, resumed at the correct orientation, and retained resize handling and reduced-motion support.

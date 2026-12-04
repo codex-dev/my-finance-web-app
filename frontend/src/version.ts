@@ -1,8 +1,12 @@
-export const APP_VERSION = '1.18.2';
+export const APP_VERSION = '1.18.3';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.18.3', title: 'Fix dashboard globe GeoJSON TypeScript typing (PR #79)', changes: [
+    "Use the standard GeoJSON FeatureCollection type for the bundled land dataset, avoiding an unavailable named type export from d3-geo without changing globe rendering."
+  ]},
+
   { version: '1.18.2', title: 'Reference-matched dashboard globe rotation (PR #78)', changes: [
     "Matched the supplied globe reference's elapsed-time rotation speed (approximately one full revolution every 79 seconds), replacing frame-dependent rotation increments.",
     "Paused canvas and orbital animations while the globe is outside the viewport, resumed at the correct orientation, and retained resize handling and reduced-motion support."
