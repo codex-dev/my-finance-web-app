@@ -343,6 +343,11 @@ When preparing a release, update both version values and add the release notes t
 
 ### Recent release history
 
+**1.18.8 — Restore original dashboard metric tile layout (PR #84)**
+- Moved the Income recorded and Expenses recorded tiles back into a horizontal row beneath the centered dashboard globe, matching the pre-animation dashboard arrangement.
+- Restored the original two-column metric card presentation while retaining the existing narrow-screen single-column behavior.
+
+
 **1.18.7 — Restore original globe styling and improve rendering resolution (PR #83)**
 - Restored the original blue palette and fine wireframe stroke weights; no artificial thickening or light-blue colour shift.
 - Raised the canvas backing resolution to at least 720 × 720 pixels at the existing 350px display size and increased geographic path sampling for smoother coastlines and graticule curves.
