@@ -1,8 +1,14 @@
-export const APP_VERSION = '1.16.0';
+export const APP_VERSION = '1.17.0';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.17.0', title: 'Responsive color picker and animated dashboard overview', changes: [
+    "Reworked the Categories color picker placement to keep the popup within the visible viewport, separated from its trigger, and usable across portrait, landscape and desktop layouts.",
+    "Added viewport, orientation, scrolling and element-size repositioning so the color picker adapts when available screen space changes; constrained popup content scrolls internally.",
+    "Introduced a responsive animated financial-flow visual in the Dashboard hero, with a reduced-motion accessibility fallback."
+  ]},
+
   { version: '1.16.0', title: 'Record selection, Accounts lock reliability and UI refinements (PRs #66, #67)', changes: [
     "Preserved multi-record selections across searches, filters, sorting and pagination so a checklist can be built without losing previously selected records.",
     "Added a selected-records-only view that displays the complete selection together without pagination, with individual deselection and a Clear Selection action.",
