@@ -39,6 +39,7 @@ export default function GlobalNetworkGlobe() {
 
     let land: LandData | null = null;
     let animationFrame = 0;
+    let lastFrame = 0;
     let disposed = false;
     let isVisible = typeof IntersectionObserver === 'undefined';
     const animationStart = performance.now();
@@ -53,6 +54,12 @@ export default function GlobalNetworkGlobe() {
     const draw = (timestamp: number) => {
       animationFrame = 0;
       if (disposed) return;
+      // Preserve the previous renderer's ~31 FPS ceiling while keeping rotation time-based.
+      if (!reducedMotion.matches && timestamp - lastFrame < 32) {
+        schedule();
+        return;
+      }
+      lastFrame = timestamp;
 
       const bounds = canvas.getBoundingClientRect();
       const width = Math.max(1, bounds.width);
