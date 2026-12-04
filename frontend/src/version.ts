@@ -5,7 +5,7 @@ export const APP_VERSION = '1.18.8';
 export const RELEASE_NOTES = [
   { version: '1.18.8', title: 'Restore original dashboard metric tile layout (PR #84)', changes: [
     "Moved the Income recorded and Expenses recorded tiles back into a horizontal row beneath the centered dashboard globe, matching the pre-animation dashboard arrangement.",
-    "Restored the original two-column metric card presentation while retaining the existing narrow-screen single-column behavior."
+    "Restored the original two-column metric card presentation while retaining the existing narrow-screen single-column behavior.",
     "Unified the entire globe animation under one blue hue per theme, including wireframes, coastlines, orbital rings, perimeter markers and the pulsing point; depth and hierarchy now come only from opacity."
   ]},
 
