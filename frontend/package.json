@@ -1,7 +1,7 @@
 {
   "name": "my-finance-ui",
   "private": true,
-  "version": "1.18.4",
+  "version": "1.18.5",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
