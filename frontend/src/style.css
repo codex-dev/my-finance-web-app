@@ -4071,3 +4071,27 @@ img, svg, canvas, video { max-width:100%; }
  .hero-art.global-network{flex:0 1 350px;width:min(350px,100%);height:auto;aspect-ratio:1;min-width:0;display:grid}
 }
 @media(prefers-reduced-motion:reduce){.global-network{animation:none!important}}
+
+
+/* Explicitly keep the dashboard animation free of any rectangular or circular frame. */
+.dashboard-overview .hero,
+.dashboard-overview .hero-art.global-network,
+.dashboard-overview .hero-art.global-network .globe-canvas {
+  border: 0 !important;
+  outline: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+/* Higher-contrast palette on light surfaces; brighter blue remains legible in dark mode. */
+.hero-art.global-network {
+  --globe-primary: #064f91;
+  --globe-secondary: #0878c5;
+  --globe-highlight: #003d73;
+}
+:root[data-theme="dark"] .hero-art.global-network {
+  --globe-primary: #8bd5ff;
+  --globe-secondary: #48aaff;
+  --globe-highlight: #d2f1ff;
+}
