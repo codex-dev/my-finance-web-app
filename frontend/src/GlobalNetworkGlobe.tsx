@@ -15,12 +15,12 @@ const HOME: Coordinate = [0, 0];
 const LONGITUDE_LINES: Coordinate[][] = [];
 for (let longitude = 0; longitude < 360; longitude += 30) {
   const line: Coordinate[] = [];
-  for (let latitude = -90; latitude <= 90; latitude += 5) line.push([longitude, latitude]);
+  for (let latitude = -90; latitude <= 90; latitude += 1) line.push([longitude, latitude]);
   LONGITUDE_LINES.push(line);
 }
 for (let latitude = -60; latitude <= 60; latitude += 30) {
   const line: Coordinate[] = [];
-  for (let longitude = 0; longitude <= 360; longitude += 5) line.push([longitude, latitude]);
+  for (let longitude = 0; longitude <= 360; longitude += 1) line.push([longitude, latitude]);
   LONGITUDE_LINES.push(line);
 }
 
@@ -67,11 +67,26 @@ function splitPaths(
 
   for (const line of lines) {
     for (let index = 1; index < line.length; index += 1) {
-      const from = project(line[index - 1], rotation);
-      const to = project(line[index], rotation);
-      const path = from.z + to.z > 0 ? front : back;
-      path.moveTo(center + from.x * radius, center + from.y * radius);
-      path.lineTo(center + to.x * radius, center + to.y * radius);
+      const start = line[index - 1];
+      const end = line[index];
+      let longitudeDelta = end[0] - start[0];
+      if (longitudeDelta > 180) longitudeDelta -= 360;
+      else if (longitudeDelta < -180) longitudeDelta += 360;
+      const latitudeDelta = end[1] - start[1];
+      const steps = Math.max(1, Math.ceil(Math.max(Math.abs(longitudeDelta), Math.abs(latitudeDelta)) / 0.5));
+
+      let previous = project(start, rotation);
+      for (let step = 1; step <= steps; step += 1) {
+        const progress = step / steps;
+        const current = project([
+          start[0] + longitudeDelta * progress,
+          start[1] + latitudeDelta * progress
+        ], rotation);
+        const path = previous.z + current.z > 0 ? front : back;
+        path.moveTo(center + previous.x * radius, center + previous.y * radius);
+        path.lineTo(center + current.x * radius, center + current.y * radius);
+        previous = current;
+      }
     }
   }
 
@@ -100,7 +115,7 @@ export default function GlobalNetworkGlobe() {
     const resize = () => {
       const bounds = canvas.getBoundingClientRect();
       size = Math.max(1, Math.min(bounds.width, bounds.height));
-      pixelRatio = Math.min(window.devicePixelRatio || 1, 3);
+      pixelRatio = Math.max(Math.min(window.devicePixelRatio || 1, 3), 720 / size);
       const dimension = Math.round(size * pixelRatio);
       if (canvas.width !== dimension || canvas.height !== dimension) {
         canvas.width = dimension;
@@ -131,22 +146,22 @@ export default function GlobalNetworkGlobe() {
       context.strokeStyle = palette.primary;
 
       const graticule = splitPaths(LONGITUDE_LINES, rotation, center, radius);
-      context.lineWidth = 1.05;
-      context.globalAlpha = 0.12;
+      context.lineWidth = 0.8 * scale;
+      context.globalAlpha = 0.05;
       context.stroke(graticule.back);
-      context.globalAlpha = 0.28;
+      context.globalAlpha = 0.16;
       context.stroke(graticule.front);
 
       const coastlines = splitPaths(landLines, rotation, center, radius);
-      context.lineWidth = 1.15;
-      context.globalAlpha = 0.24;
+      context.lineWidth = 0.8 * scale;
+      context.globalAlpha = 0.13;
       context.stroke(coastlines.back);
-      context.lineWidth = 2;
-      context.globalAlpha = 1;
+      context.lineWidth = 1.3 * scale;
+      context.globalAlpha = 0.9;
       context.stroke(coastlines.front);
 
       context.globalAlpha = 0.35;
-      context.lineWidth = 1.25;
+      context.lineWidth = 1 * scale;
       context.setLineDash([2 * scale, 7 * scale]);
       context.lineDashOffset = -elapsed * 0.006;
       context.beginPath();
@@ -158,7 +173,7 @@ export default function GlobalNetworkGlobe() {
       context.rotate(-elapsed * 5e-5);
       context.strokeStyle = palette.secondary;
       context.globalAlpha = 0.65;
-      context.lineWidth = 2.4;
+      context.lineWidth = 2 * scale;
       context.setLineDash([150 * scale, 40 * scale, 30 * scale, 60 * scale, 220 * scale, 80 * scale]);
       context.lineDashOffset = 0;
       context.beginPath();
@@ -168,7 +183,7 @@ export default function GlobalNetworkGlobe() {
 
       context.setLineDash([]);
       context.strokeStyle = palette.primary;
-      context.lineWidth = 1.5;
+      context.lineWidth = 1.2 * scale;
       for (let index = 0; index < 72; index += 1) {
         const angle = index * Math.PI / 36;
         const major = index % 6 === 0;
@@ -189,14 +204,14 @@ export default function GlobalNetworkGlobe() {
         const pulse = (elapsed % 2400) / 2400;
         context.globalAlpha = visibility * (1 - pulse) * 0.9;
         context.strokeStyle = palette.highlight;
-        context.lineWidth = 1.8;
+        context.lineWidth = 1.5 * scale;
         context.beginPath();
         context.arc(x, y, (4 + pulse * 16) * scale, 0, Math.PI * 2);
         context.stroke();
 
         context.globalAlpha = visibility;
         context.shadowColor = '#55bfff';
-        context.shadowBlur = 16;
+        context.shadowBlur = 12 * scale;
         context.fillStyle = palette.highlight;
         context.beginPath();
         context.arc(x, y, 4.5 * scale, 0, Math.PI * 2);
