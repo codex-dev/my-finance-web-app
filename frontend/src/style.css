@@ -4017,124 +4017,6 @@ img, svg, canvas, video { max-width:100%; }
 
 
 
-/* Compact, transparent reference-style dashboard globe. */
-.hero {
-  min-height: 276px;
-  padding: 8px;
-  background: transparent;
-  border-radius: 0;
-  box-shadow: none;
-  justify-content: center;
-}
-.hero-art.global-network {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: 0 0 260px;
-  width: 260px;
-  height: 260px;
-  min-width: 260px;
-  margin: 0;
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-.global-network .globe-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-@media (prefers-reduced-motion: reduce) {
-  .global-network { animation: none !important; }
-}
-
-
-/* Dashboard overview: metric cards left, full-size globe right. */
-.dashboard-overview{display:grid;grid-template-columns:minmax(0,1fr) 350px;align-items:center;gap:clamp(16px,3vw,34px);margin:0 0 18px}
-.dashboard-overview .metrics{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;margin:0}
-.dashboard-overview .metric-card{width:100%;min-width:0;text-align:left}
-.dashboard-overview .hero{display:flex;align-items:center;justify-content:center;width:350px;height:350px;min-height:350px;margin:0;padding:0;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none}
-.hero-art.global-network{display:grid;place-items:center;flex:0 0 350px;width:350px;height:350px;min-width:0;margin:0;overflow:visible;border:0;border-radius:0;background:transparent;--globe-color:#1769aa}
-:root[data-theme="dark"] .hero-art.global-network{--globe-color:#72caff}
-.global-network .globe-canvas{display:block;width:100%;height:100%}
-@media(max-width:760px) and (orientation:portrait){
- .dashboard-overview{display:flex;flex-direction:column;align-items:stretch;gap:12px}
- .dashboard-overview .hero{order:-1;align-self:center;width:min(350px,calc(100vw - 26px));height:auto;min-height:0;aspect-ratio:1}
- .hero-art.global-network{flex:0 0 auto;width:min(350px,calc(100vw - 26px));height:auto;aspect-ratio:1;min-width:0;display:grid}
- .dashboard-overview .metrics{width:100%;grid-template-columns:minmax(0,1fr)}
-}
-@media(max-width:760px) and (orientation:landscape){
- .dashboard-overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,350px);align-items:center;gap:10px}
- .dashboard-overview .metrics{grid-template-columns:minmax(0,1fr);align-self:center}
- .dashboard-overview .hero{width:min(350px,100%);height:auto;min-height:0;aspect-ratio:1}
- .hero-art.global-network{flex:0 1 350px;width:min(350px,100%);height:auto;aspect-ratio:1;min-width:0;display:grid}
-}
-@media(prefers-reduced-motion:reduce){.global-network{animation:none!important}}
-
-
-/* Explicitly keep the dashboard animation free of any rectangular or circular frame. */
-.dashboard-overview .hero,
-.dashboard-overview .hero-art.global-network,
-.dashboard-overview .hero-art.global-network .globe-canvas {
-  border: 0 !important;
-  outline: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  background: transparent !important;
-}
-
-/* Use one consistent blue hue throughout the globe animation. */
-.hero-art.global-network {
-  --globe-color: #1769aa;
-}
-:root[data-theme="dark"] .hero-art.global-network {
-  --globe-color: #72caff;
-}
-
-
-/* Restore the pre-animation dashboard metric placement: globe above a two-tile row. */
-.hero.dashboard-globe-hero {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 350px;
-  min-height: 350px;
-  margin: 0 auto 18px;
-  padding: 0;
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.hero-art.global-network {
-  flex: 0 0 350px;
-  width: 350px;
-  height: 350px;
-  min-width: 0;
-}
-.metrics {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin: 18px 0;
-}
-@media (max-width: 760px) and (orientation: portrait) {
-  .hero.dashboard-globe-hero {
-    width: min(350px, calc(100vw - 26px));
-    height: auto;
-    min-height: 0;
-    aspect-ratio: 1;
-  }
-  .hero.dashboard-globe-hero .hero-art.global-network {
-    flex: 0 0 auto;
-    width: 100%;
-    height: 100%;
-  }
-}
-
-
 /* Compact dashboard totals and a finance-specific wireframe flow. */
 .metrics {
   display: grid;
@@ -4158,25 +4040,26 @@ img, svg, canvas, video { max-width:100%; }
   }
 }
 
-/* Keep the finance network transparent and use one theme-aware blue hue. */
-.hero-art.global-network {
-  --globe-color: #1769aa;
-}
-:root[data-theme="dark"] .hero-art.global-network {
-  --globe-color: #72caff;
-}
-.hero-art.global-network .globe-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
+
+
+/* Restore the original finance-flow illustration without any caption or text. */
+.dashboard-finance-hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  margin: 0 0 18px;
+  padding: 0;
   border: 0;
-  outline: 0;
+  border-radius: 0;
   background: transparent;
+  box-shadow: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .hero-art.global-network,
-  .hero-art.global-network * {
-    animation: none !important;
-    transition: none !important;
-  }
+.dashboard-finance-hero .hero-art.finance-flow {
+  width: min(100%, 360px);
+  height: 178px;
+  min-width: 0;
+  flex: 0 1 360px;
+  margin: 0;
 }
+.dashboard-finance-hero .finance-flow svg { height: 100%; }
