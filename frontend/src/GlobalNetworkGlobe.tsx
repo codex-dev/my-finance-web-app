@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { geoDistance, geoGraticule10, geoInterpolate, geoOrthographic, geoPath } from 'd3-geo';
+import { geoDistance, geoGraticule10, geoInterpolate, geoOrthographic, geoPath, type GeoPermissibleObjects } from 'd3-geo';
 
 type Position = [number, number];
-type LandData = { type: 'FeatureCollection'; features: unknown[] };
+type LandData = GeoPermissibleObjects;
 type NetworkNode = { name: string; coordinates: Position };
 
 const NETWORK_NODES: NetworkNode[] = [
