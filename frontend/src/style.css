@@ -3870,3 +3870,27 @@ img, svg, canvas, video { max-width:100%; }
 .pagination-buttons .button{min-height:34px;padding:6px 11px}
 .pagination-buttons .button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:560px){.pagination-controls{align-items:flex-start}.pagination-range{width:100%}.pagination-buttons{width:100%;justify-content:space-between}.pagination-controls label{margin-right:auto}}
+
+
+/* Dashboard recent transactions: stack the location below its description. */
+.transactions-panel .transaction-title {
+  display: block;
+}
+.transactions-panel .transaction-title b {
+  margin: 0 0 3px;
+}
+.transactions-panel .transaction-location {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  color: #8a95a7;
+  font-size: 10px;
+}
+
+/* The color picker is portaled to the viewport and positioned from its swatch.
+   Keep it below modal backdrops so confirmation dialogs always take priority. */
+.color-picker-popup {
+  min-width: 0;
+  box-sizing: border-box;
+}
