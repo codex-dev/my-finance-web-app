@@ -4,7 +4,7 @@ A personal finance tracker built to manage accounts, income, expenses, transfers
 
 The project can be run locally in a browser, deployed as a web application, or packaged as a Windows desktop executable.
 
-> **Current application version:** 1.19.1
+> **Current application version:** 1.19.2
 
 ## Contents
 
@@ -342,6 +342,11 @@ The current application version is maintained in both:
 When preparing a release, update both version values and add the release notes to the top of `RELEASE_NOTES` in descending version order. Keep the release notes specific and user-facing.
 
 ### Recent release history
+
+**1.19.2 — Remove dashboard illustration and move income/expense totals to the top (PR #88)**
+- Removed the dashboard illustration and all associated animation effects.
+- Moved the Income recorded and Expenses recorded tiles to the top of the Dashboard.
+
 
 **1.19.1 — Restore the original text-free dashboard illustration (PR #87)**
 - Removed the finance wireframe-ledger animation and restored the original finance-flow illustration from before the globe redesign.

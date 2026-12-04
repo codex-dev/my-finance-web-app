@@ -3896,84 +3896,6 @@ img, svg, canvas, video { max-width:100%; }
 }
 
 
-/* Dashboard finance-flow hero: responsive, lightweight CSS/SVG motion. */
-.hero { isolation:isolate; }
-.hero-copy { position:relative; z-index:2; min-width:0; }
-.hero-art.finance-flow {
-  position:relative; display:grid; place-items:center; flex:0 1 360px;
-  width:min(42%,360px); height:178px; min-width:230px; margin:0 12px 0 28px;
-  border:1px solid #ffffff20; border-radius:18px; overflow:hidden;
-  background:linear-gradient(145deg,#ffffff0d,#ffffff03);
-  color:#dceaff;
-}
-.finance-flow::before {
-  content:""; position:absolute; inset:0; opacity:.32;
-  background-image:linear-gradient(#a9c6ff16 1px,transparent 1px),linear-gradient(90deg,#a9c6ff16 1px,transparent 1px);
-  background-size:22px 22px;
-  mask-image:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent);
-}
-.finance-flow svg { position:relative; z-index:1; display:block; width:100%; height:calc(100% - 24px); overflow:visible; }
-.finance-flow .flow-node circle { fill:#263f70; stroke:#a8c7ff; stroke-width:1.5; }
-.finance-flow .flow-node path { fill:none; stroke:#dceaff; stroke-width:1.7; stroke-linecap:round; }
-.finance-flow .flow-node { animation:flow-node-float 4.5s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
-.finance-flow .flow-node-b { animation-delay:-1.2s; }
-.finance-flow .flow-node-c { animation-delay:-2.4s; }
-.finance-flow .flow-node-d { animation-delay:-.7s; }
-.finance-flow .flow-path { stroke-dasharray:5 8; animation:flow-dash 8s linear infinite; }
-.finance-flow .flow-path-secondary { animation-direction:reverse; animation-duration:11s; }
-.finance-flow .flow-pulse { fill:#9af0d0; filter:url(#flow-glow); animation:flow-pulse-travel 4.8s ease-in-out infinite; }
-.finance-flow .flow-pulse-two { animation-delay:-2.4s; }
-.finance-flow .flow-pulse-three { fill:#a8c7ff; animation:flow-pulse-b 5.6s ease-in-out infinite; }
-.finance-flow .flow-bars rect { fill:#8ee4c4; transform-box:fill-box; transform-origin:bottom; animation:flow-bar-grow 2.8s ease-in-out infinite alternate; }
-.finance-flow .flow-bars rect:nth-child(2) { animation-delay:-.8s; }
-.finance-flow .flow-bars rect:nth-child(3) { animation-delay:-1.5s; }
-.flow-orbit { position:absolute; border:1px solid #a9c6ff20; border-radius:50%; pointer-events:none; }
-.flow-orbit-a { width:245px; height:245px; animation:flow-orbit 28s linear infinite; }
-.flow-orbit-b { width:190px; height:190px; border-style:dashed; animation:flow-orbit 36s linear infinite reverse; }
-.flow-caption { position:absolute; z-index:2; bottom:11px; left:0; right:0; display:flex; align-items:center; justify-content:center; gap:9px; color:#b9cafa; font-size:8px; font-weight:700; letter-spacing:1.15px; white-space:nowrap; }
-.flow-caption i { width:3px; height:3px; border-radius:50%; background:#8ee4c4; }
-@keyframes flow-dash { to { stroke-dashoffset:-104; } }
-@keyframes flow-node-float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-4px); } }
-@keyframes flow-pulse-travel { 0%,10% { opacity:0; transform:translate(0,0) scale(.6); } 25% { opacity:1; } 85% { opacity:1; transform:translate(210px,0) scale(1); } 100% { opacity:0; transform:translate(230px,0) scale(.6); } }
-@keyframes flow-pulse-b { 0%,15% { opacity:0; transform:translate(0,0); } 35% { opacity:1; } 85% { opacity:1; transform:translate(125px,57px); } 100% { opacity:0; transform:translate(145px,65px); } }
-@keyframes flow-bar-grow { from { transform:scaleY(.62); opacity:.55; } to { transform:scaleY(1); opacity:1; } }
-@keyframes flow-orbit { to { transform:rotate(360deg); } }
-
-/* One authoritative popup surface; placement coordinates are supplied by ColorPicker. */
-.color-picker-popover { position:relative; display:inline-block; vertical-align:middle; z-index:auto; }
-.color-picker-popover > summary { display:block; list-style:none; cursor:pointer; }
-.color-picker-popover > summary::-webkit-details-marker { display:none; }
-.color-picker-popup {
-  position:fixed; display:grid; gap:12px; width:280px; min-width:0;
-  box-sizing:border-box; padding:14px; border:1px solid var(--border-strong,var(--border,#dce2ea));
-  border-radius:10px; background:var(--surface,#fff); color:var(--text,#29364a);
-  box-shadow:0 12px 34px rgba(15,23,42,.22); overflow-x:hidden;
-  overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
-}
-@media (max-width:760px) {
-  .hero { flex-direction:column; align-items:stretch; gap:12px; }
-  .hero-art.finance-flow { width:100%; min-width:0; max-width:100%; height:138px; flex:0 0 138px; margin:2px 0 0; }
-  .finance-flow .flow-orbit-a { width:210px; height:210px; }
-  .finance-flow .flow-orbit-b { width:160px; height:160px; }
-}
-@media (max-width:390px) {
-  .hero-art.finance-flow { height:122px; flex-basis:122px; }
-  .flow-caption { font-size:7px; letter-spacing:.8px; }
-}
-@media (orientation:landscape) and (max-height:520px) and (min-width:560px) {
-  .hero { flex-direction:row; align-items:center; gap:14px; }
-  .hero-art.finance-flow { width:min(36%,260px); min-width:190px; height:112px; flex:0 1 260px; margin:0 4px 0 12px; }
-  .finance-flow .flow-orbit-a { width:170px; height:170px; }
-  .finance-flow .flow-orbit-b { width:135px; height:135px; }
-  .flow-caption { bottom:5px; font-size:7px; }
-}
-@media (prefers-reduced-motion:reduce) {
-  .finance-flow *,
-  .finance-flow::before { animation:none !important; transition:none !important; }
-  .finance-flow .flow-pulse { opacity:.75; }
-}
-
-
 /* Final viewport-positioned color picker rules.
    Reset older absolute/above-trigger declarations; coordinates and sizing are
    supplied by the component for the current visual viewport. */
@@ -4008,15 +3930,6 @@ img, svg, canvas, video { max-width:100%; }
 }
 
 
-/* Keep the dashboard illustration centred after removing the hero copy. */
-.hero { justify-content:center; }
-.hero-art.finance-flow { align-self:center; width:min(100%,360px); flex:0 1 360px; margin:0; }
-@media (max-width:400px) {
-  .hero-art.finance-flow { display:grid; }
-}
-
-
-
 /* Compact dashboard totals and a finance-specific wireframe flow. */
 .metrics {
   display: grid;
@@ -4042,24 +3955,3 @@ img, svg, canvas, video { max-width:100%; }
 
 
 
-/* Restore the original finance-flow illustration without any caption or text. */
-.dashboard-finance-hero {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 0;
-  margin: 0 0 18px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.dashboard-finance-hero .hero-art.finance-flow {
-  width: min(100%, 360px);
-  height: 178px;
-  min-width: 0;
-  flex: 0 1 360px;
-  margin: 0;
-}
-.dashboard-finance-hero .finance-flow svg { height: 100%; }
