@@ -1,8 +1,13 @@
-export const APP_VERSION = '1.17.3';
+export const APP_VERSION = '1.18.0';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.18.0', title: 'Blue global network dashboard animation', changes: [
+    "Replaced the previous dashboard illustration with a blue wireframe globe, rotating orbital details, pulsing network points and animated dashed communication paths.",
+    "Kept the dashboard hero text-free and made the animation responsive with a reduced-motion fallback."
+  ]},
+
   { version: '1.17.3', title: 'Color picker coordination and dashboard cleanup', changes: [
     "Ensure only one Categories & Tags color picker can be open at a time, and close it when switching between the tabs.",
     "Remove the dashboard hero heading and supporting copy while keeping the illustration centred."
