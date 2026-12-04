@@ -419,7 +419,7 @@ function ColorPicker({value,onChange,fallback}:{value:string;onChange:(value:str
  const rgb=[1,3,5].map(i=>parseInt(normalized.slice(i,i+2),16));
  const palette=['#000000','#434343','#666666','#999999','#b7b7b7','#d9d9d9','#efefef','#ffffff','#f4cccc','#fce5cd','#fff2cc','#d9ead3','#d0e0e3','#c9daf8','#cfe2f3','#d9d2e9','#ead1dc','#ea9999','#f9cb9c','#ffe599','#b6d7a8','#a2c4c9','#a4c2f4','#9fc5e8','#b4a7d6','#d5a6bd','#e06666','#f6b26b','#ffd966','#93c47d','#76a5af','#6d9eeb','#6fa8dc','#8e7cc3','#c27ba0','#cc0000','#e69138','#f1c232','#6aa84f','#45818e','#3c78d8','#3d85c6','#674ea7','#a64d79','#990000','#b45f06','#bf9000','#38761d','#134f5c','#1155cc','#0b5394','#351c75','#741b47'];
  function commit(next:string){setDraft(next);onChange(next)}
- function updateHex(raw:string){const next=raw.startsWith('#')?raw:\`#\${raw}\`;setDraft(next);if(/^#[0-9a-fA-F]{6}$/.test(next))onChange(next);}
+ function updateHex(raw:string){const next=raw.startsWith('#')?raw:`#${raw}`;setDraft(next);if(/^#[0-9a-fA-F]{6}$/.test(next))onChange(next);}
  function updateChannel(index:number,raw:string){const channels=[...rgb];channels[index]=Math.max(0,Math.min(255,Number(raw)||0));const next='#'+channels.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');commit(next);}
  useEffect(()=>{
   if(!open)return;
@@ -526,14 +526,14 @@ function ColorPicker({value,onChange,fallback}:{value:string;onChange:(value:str
   };
  },[open]);
  const popup=<div className="color-picker-popup" role="group" aria-label="Color picker" ref={popupRef} style={popupStyle}>
-  <div className="color-palette" aria-label="Preset colors">{palette.map(color=><button type="button" key={color} className={\`color-swatch \${normalized.toLowerCase()===color?'selected':''}\`} style={{backgroundColor:color}} title={color} aria-label={\`Select \${color}\`} onClick={()=>commit(color)}/>)}</div>
+  <div className="color-palette" aria-label="Preset colors">{palette.map(color=><button type="button" key={color} className={`color-swatch ${normalized.toLowerCase()===color?'selected':''}`} style={{backgroundColor:color}} title={color} aria-label={`Select ${color}`} onClick={()=>commit(color)}/>)}</div>
   <label className="color-hex-field">Hex code<input className="hex-color-input" value={draft} maxLength={7} onChange={e=>updateHex(e.target.value)} onBlur={()=>{if(!/^#[0-9a-fA-F]{6}$/.test(draft))setDraft(value)}} placeholder={fallback}/></label>
   <div className="color-rgb-fields"><span>RGB</span>{['R','G','B'].map((channel,index)=><label key={channel}>{channel}<input type="number" min="0" max="255" value={rgb[index]} onChange={e=>updateChannel(index,e.target.value)}/></label>)}</div>
   <div className="color-picker-preview"><span>Selected color</span><i style={{backgroundColor:normalized}}/><code>{normalized.toUpperCase()}</code></div>
  </div>;
  return <>
   <details ref={anchorRef} className="color-picker-popover" open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
-   <summary className="square-color-picker" title={\`Choose color (\${value})\`} style={{backgroundColor:value}} aria-label="Choose color"/>
+   <summary className="square-color-picker" title={`Choose color (${value})`} style={{backgroundColor:value}} aria-label="Choose color"/>
   </details>
   {open&&createPortal(popup,document.body)}
  </>;
