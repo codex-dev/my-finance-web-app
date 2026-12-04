@@ -343,6 +343,11 @@ When preparing a release, update both version values and add the release notes t
 
 ### Recent release history
 
+**1.18.5 — Dashboard globe sizing, theme and responsive layout (PR #81)**
+- Increased the transparent dashboard globe to 350px square and removed its circular circumference outline.
+- Tuned coastline, graticule, orbital and marker colours for clear visibility in both light and dark themes.
+- Placed the income and expense metric cards in a left-aligned vertical column beside the globe on desktop and mobile landscape; centred the globe above the metric cards on mobile portrait.
+
 **1.18.4 — Reference-style transparent dashboard globe (PR #80)**
 - Recreated the supplied Canvas animation with fine front/back coastline and graticule strokes, a subtle globe outline, dotted and segmented orbital rings, perimeter ticks and a pulsing home point, using the bundled Natural Earth geography.
 - Removed the filled ocean/land treatment and network routes/nodes, changed the animation to blue, fixed its size at 260px square in portrait and landscape, and increased rotation speed by 25% while removing the artificial frame-rate cap.
