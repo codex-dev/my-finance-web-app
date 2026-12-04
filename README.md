@@ -343,6 +343,26 @@ When preparing a release, update both version values and add the release notes t
 
 ### Recent release history
 
+**1.18.0 — Blue global network dashboard animation (PR #75)**
+- Replaced the previous dashboard illustration with a blue wireframe globe featuring a slow continuous rotation, rotating orbital details, multiple pulsing network points and animated dashed communication paths.
+- Kept the dashboard hero text-free; the decorative SVG/CSS animation does not request location access or make network calls and respects reduced-motion preferences.
+
+**1.17.3 — Color picker coordination and dashboard cleanup (PR #74)**
+- Coordinated the Categories and Tags color pickers so only one can be open at a time, and close any open picker when switching tabs.
+- Removed the dashboard hero heading and supporting copy while retaining and centring the illustration.
+
+**1.17.2 — Fix TypeScript template literal syntax in color picker (PR #73)**
+- Corrected escaped template literal delimiters and interpolation markers in the Categories color picker so the frontend TypeScript/JSX source parses correctly.
+
+**1.17.1 — Color picker placement and viewport sizing fix (PR #72)**
+- Updated color picker placement to prefer left/right positioning when the full popup fits, including mobile landscape and portrait edge placements.
+- Use above/below placement only when the full popup fits; otherwise centre it in the visible viewport and constrain scrolling to the available viewport height.
+
+**1.17.0 — Responsive color picker and animated dashboard overview (PR #71)**
+- Reworked Categories color picker placement to keep the popup within the visible viewport and usable across portrait, landscape and desktop layouts.
+- Added viewport, orientation, scrolling and element-size repositioning so the popup adapts when available screen space changes.
+- Introduced the original animated financial-flow visual in the Dashboard hero, with a reduced-motion accessibility fallback.
+
 **1.16.0 — Record selection, Accounts lock reliability and UI refinements (PRs #66, #67)**
 - Preserved multi-record selections across searches, filters, sorting and pagination, allowing a selection checklist to be built incrementally.
 - Added a selected-records-only view that shows the entire selection together without pagination, supports individual deselection and exits cleanly through Clear Selection.

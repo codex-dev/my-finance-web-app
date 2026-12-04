@@ -4014,3 +4014,78 @@ img, svg, canvas, video { max-width:100%; }
 @media (max-width:400px) {
   .hero-art.finance-flow { display:grid; }
 }
+
+
+/* Blue global-network globe used by the text-free Dashboard hero. */
+.hero {
+  min-height: 340px;
+  padding: 10px 22px;
+  background: radial-gradient(ellipse at 50% 42%, #103b70 0%, #09264c 48%, #06152e 100%);
+  justify-content: center;
+}
+.hero-art.global-network {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 1 440px;
+  width: min(100%, 440px);
+  height: 320px;
+  min-width: 0;
+  margin: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background-image:
+    linear-gradient(#72bfff0b 1px, transparent 1px),
+    linear-gradient(90deg, #72bfff0b 1px, transparent 1px);
+  background-size: 30px 30px;
+  color: #9ceaff;
+}
+.global-network svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.global-network .network-orbits { transform-origin: 260px 180px; animation: network-orbit-spin 54s linear infinite; }
+.global-network .network-orbit-tilt { transform-origin: 260px 180px; animation: network-orbit-spin 38s linear infinite reverse; }
+.global-network .network-map-spin {
+  transform-origin: 260px 180px;
+  transform-box: view-box;
+  transform-style: preserve-3d;
+  animation: network-globe-turn 42s linear infinite;
+}
+.global-network .network-land { filter: drop-shadow(0 0 3px #168de455); }
+.global-network .network-route { stroke-dasharray: 3 8; animation: network-data-flow 5.5s linear infinite; }
+.global-network .network-route-b { animation-duration: 6.8s; animation-direction: reverse; }
+.global-network .network-route-c { animation-duration: 7.4s; animation-delay: -2.2s; }
+.global-network .network-route-d { animation-duration: 5.9s; animation-delay: -1.4s; animation-direction: reverse; }
+.global-network .network-point > circle:first-child { fill: #b9f4ff; stroke: #4bbdff; stroke-width: 1.2; }
+.global-network .network-point-pulse { fill: none; stroke: #67d8ff; stroke-width: 1.1; opacity: .8; transform-box: fill-box; transform-origin: center; animation: network-point-pulse 2.8s ease-out infinite; }
+.global-network .point-b .network-point-pulse { animation-delay: -.7s; }
+.global-network .point-c .network-point-pulse { animation-delay: -1.4s; }
+.global-network .point-d .network-point-pulse { animation-delay: -2.1s; }
+.global-network .point-e .network-point-pulse { animation-delay: -1.8s; }
+.global-network .network-ticks { transform-origin: 260px 180px; animation: network-orbit-spin 72s linear infinite reverse; }
+@keyframes network-orbit-spin { to { transform: rotate(360deg); } }
+@keyframes network-data-flow { to { stroke-dashoffset: -88; } }
+@keyframes network-point-pulse {
+  0% { opacity: .9; transform: scale(.55); }
+  75%,100% { opacity: 0; transform: scale(2.35); }
+}
+@keyframes network-globe-turn {
+  from { transform: perspective(900px) rotateY(0deg); }
+  to { transform: perspective(900px) rotateY(360deg); }
+}
+@media (max-width: 760px) {
+  .hero { min-height: 278px; padding: 4px 10px; }
+  .hero-art.global-network { width: min(100%, 390px); height: 270px; flex: 0 1 390px; }
+}
+@media (max-width: 390px) {
+  .hero { min-height: 248px; }
+  .hero-art.global-network { height: 242px; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  .hero { min-height: 230px; }
+  .hero-art.global-network { height: 220px; width: min(100%, 330px); flex-basis: 330px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .global-network *,
+  .global-network::before { animation: none !important; transition: none !important; }
+  .global-network .network-point-pulse { opacity: .28; transform: scale(1.35); }
+}
