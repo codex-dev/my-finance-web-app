@@ -1,8 +1,13 @@
-export const APP_VERSION = '1.17.0';
+export const APP_VERSION = '1.17.1';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.17.1', title: 'Color picker placement and viewport sizing fix', changes: [
+    "Fixed color picker placement to prefer left/right positioning when the full popup fits, including mobile landscape and portrait edge placements.",
+    "Use above/below placement only when the full popup fits; otherwise centre it in the visible viewport and constrain scrolling to the actual viewport height instead of compressing it to the small space beside the trigger."
+  ]},
+
   { version: '1.17.0', title: 'Responsive color picker and animated dashboard overview', changes: [
     "Reworked the Categories color picker placement to keep the popup within the visible viewport, separated from its trigger, and usable across portrait, landscape and desktop layouts.",
     "Added viewport, orientation, scrolling and element-size repositioning so the color picker adapts when available screen space changes; constrained popup content scrolls internally.",
