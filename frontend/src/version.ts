@@ -1,8 +1,13 @@
-export const APP_VERSION = '1.18.3';
+export const APP_VERSION = '1.18.4';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.18.4', title: 'Match the supplied transparent dashboard globe animation (PR #80)', changes: [
+    "Recreated the uploaded Canvas animation: fine front/back coastline and graticule strokes, a subtle globe outline, dotted and segmented orbital rings, perimeter ticks and a pulsing home point, using the existing bundled Natural Earth geography.",
+    "Removed the filled ocean/land treatment and network routes/nodes, changed the animation to a blue palette, reduced it to a fixed 260px square in portrait and landscape, and increased rotation speed by 25% while rendering on every animation frame."
+  ]},
+
   { version: '1.18.3', title: 'Fix dashboard globe GeoJSON TypeScript typing (PR #79)', changes: [
     "Use the standard GeoJSON FeatureCollection type for the bundled land dataset, avoiding an unavailable named type export from d3-geo without changing globe rendering."
   ]},
