@@ -343,11 +343,13 @@ When preparing a release, update both version values and add the release notes t
 
 ### Recent release history
 
-**1.16.0 — Persistent record selection and Accounts lock reliability (PRs #66, #67)**
+**1.16.0 — Record selection, Accounts lock reliability and UI refinements (PRs #66, #67)**
 - Preserved multi-record selections across searches, filters, sorting and pagination, allowing a selection checklist to be built incrementally.
 - Added a selected-records-only view that shows the entire selection together without pagination, supports individual deselection and exits cleanly through Clear Selection.
 - Clarified that the select-all checkbox applies to currently visible records.
 - Fixed the Accounts auto-lock countdown to recalculate from its absolute expiry time when the app resumes from the background or regains focus.
+- Kept the Tags color picker within the mobile viewport and ensured confirmation dialogs remain above it.
+- Placed transaction locations below descriptions in Dashboard Recent Transactions, matching the Transactions list.
 
 **1.15.1 — TWOT transfer accuracy and notification refinements (PRs #62, #63)**
 - Fixed Total Wealth over time history reconstruction so transfers debit the source account and credit the destination account using the financial event date and time. Transfer records are no longer excluded because they lack `created_at`.
