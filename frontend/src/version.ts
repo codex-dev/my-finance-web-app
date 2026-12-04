@@ -1,8 +1,13 @@
-export const APP_VERSION = '1.18.6';
+export const APP_VERSION = '1.18.7';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.18.7', title: 'Restore original globe styling and improve rendering resolution (PR #83)', changes: [
+    "Restored the original blue palette and fine wireframe stroke weights; no artificial thickening or light-blue colour shift.",
+    "Raised the canvas backing resolution to at least 720 × 720 pixels at the existing 350px display size, and increased geographic path sampling for smoother coastlines and graticule curves."
+  ]},
+
   { version: '1.18.6', title: 'Dashboard globe border, sharpness and contrast fix (PR #82)', changes: [
     "Removed the remaining rectangular frame around the dashboard animation and strengthened the globe wireframes, coastline strokes and orbital details for a crisper appearance.",
     "Improved light-mode blue contrast and increased canvas pixel density on high-resolution displays while retaining a bright, distinct dark-mode palette."
