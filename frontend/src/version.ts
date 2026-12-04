@@ -1,8 +1,13 @@
-export const APP_VERSION = '1.18.1';
+export const APP_VERSION = '1.18.2';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.18.2', title: 'Reference-matched dashboard globe rotation (PR #78)', changes: [
+    "Matched the supplied globe reference's elapsed-time rotation speed (approximately one full revolution every 79 seconds), replacing frame-dependent rotation increments.",
+    "Paused canvas and orbital animations while the globe is outside the viewport, resumed at the correct orientation, and retained resize handling and reduced-motion support."
+  ]},
+
   { version: '1.18.1', title: 'Rebuild dashboard globe with true spherical geography (PRs #76, #77)', changes: [
     "Rebuilt the dashboard visual as a true orthographic globe using Natural Earth 1:50m land polygons, with detailed continent and major-island silhouettes, visible ocean and glowing coastlines.",
     "Projected animated network routes and pulsing nodes onto the sphere so far-side geography and connections are naturally clipped; retained responsive sizing and reduced-motion support."
