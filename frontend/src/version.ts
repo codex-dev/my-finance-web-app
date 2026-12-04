@@ -1,8 +1,13 @@
-export const APP_VERSION = '1.19.1';
+export const APP_VERSION = '1.19.2';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.19.2', title: 'Remove dashboard illustration and move income/expense totals to the top (PR #88)', changes: [
+    "Removed the dashboard illustration and all associated animation effects.",
+    "Moved the Income recorded and Expenses recorded tiles to the top of the Dashboard."
+  ]},
+
   { version: '1.19.1', title: 'Restore the original text-free dashboard illustration (PR #87)', changes: [
     "Removed the finance wireframe-ledger animation and restored the original finance-flow illustration from before the globe redesign.",
     "Removed the illustration caption so the dashboard graphic appears without text.",
