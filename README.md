@@ -346,6 +346,7 @@ When preparing a release, update both version values and add the release notes t
 **1.18.8 — Restore original dashboard metric tile layout (PR #84)**
 - Moved the Income recorded and Expenses recorded tiles back into a horizontal row beneath the centered dashboard globe, matching the pre-animation dashboard arrangement.
 - Restored the original two-column metric card presentation while retaining the existing narrow-screen single-column behavior.
+- Applied one consistent blue hue throughout the globe animation, including its wireframes, coastlines, orbital rings, markers and glow; visual hierarchy uses opacity rather than additional blue shades.
 
 
 **1.18.7 — Restore original globe styling and improve rendering resolution (PR #83)**
