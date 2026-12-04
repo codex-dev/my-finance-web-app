@@ -178,7 +178,7 @@ export default function GlobalNetworkGlobe() {
       context.restore();
 
       context.setLineDash([]);
-      context.strokeStyle = palette.primary;
+      context.strokeStyle = globeColor;
       context.lineWidth = 1.2 * scale;
       for (let index = 0; index < 72; index += 1) {
         const angle = index * Math.PI / 36;
