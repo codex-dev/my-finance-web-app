@@ -4048,7 +4048,7 @@ img, svg, canvas, video { max-width:100%; }
   transform-origin: 260px 180px;
   transform-box: view-box;
   transform-style: preserve-3d;
-  animation: network-globe-turn 32s ease-in-out infinite;
+  animation: network-globe-turn 42s linear infinite;
 }
 .global-network .network-land { filter: drop-shadow(0 0 3px #168de455); }
 .global-network .network-route { stroke-dasharray: 3 8; animation: network-data-flow 5.5s linear infinite; }
@@ -4069,8 +4069,8 @@ img, svg, canvas, video { max-width:100%; }
   75%,100% { opacity: 0; transform: scale(2.35); }
 }
 @keyframes network-globe-turn {
-  0%, 100% { transform: perspective(900px) rotateY(-9deg); }
-  50% { transform: perspective(900px) rotateY(9deg); }
+  from { transform: perspective(900px) rotateY(0deg); }
+  to { transform: perspective(900px) rotateY(360deg); }
 }
 @media (max-width: 760px) {
   .hero { min-height: 278px; padding: 4px 10px; }
