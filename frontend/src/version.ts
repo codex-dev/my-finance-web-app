@@ -1,8 +1,13 @@
-export const APP_VERSION = '1.18.5';
+export const APP_VERSION = '1.18.6';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.18.6', title: 'Dashboard globe border, sharpness and contrast fix (PR #82)', changes: [
+    "Removed the remaining rectangular frame around the dashboard animation and strengthened the globe wireframes, coastline strokes and orbital details for a crisper appearance.",
+    "Improved light-mode blue contrast and increased canvas pixel density on high-resolution displays while retaining a bright, distinct dark-mode palette."
+  ]},
+
   { version: '1.18.5', title: 'Dashboard globe sizing, theme and responsive layout (PR #81)', changes: [
     "Increased the transparent dashboard globe to 350px square, removed its circular circumference outline, and tuned coastline, graticule, orbital and marker colours for contrast in both light and dark themes.",
     "Placed the income and expense metric cards in a left-aligned vertical column beside the globe on desktop and mobile landscape; centred the globe above the metric cards on mobile portrait."
