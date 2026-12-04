@@ -1,8 +1,14 @@
-export const APP_VERSION = '1.19.0';
+export const APP_VERSION = '1.19.1';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.19.1', title: 'Restore the original text-free dashboard illustration (PR #87)', changes: [
+    "Removed the finance wireframe-ledger animation and restored the original finance-flow illustration from before the globe redesign.",
+    "Removed the illustration caption so the dashboard graphic appears without text.",
+    "Retained the compact, equal-width Income recorded and Expenses recorded tiles."
+  ]},
+
   { version: '1.19.0', title: 'Finance-focused wireframe dashboard animation (PR #86)', changes: [
     "Replaced the generic rotating globe with a finance-focused wireframe ledger connected to account nodes, with animated incoming and outgoing money flows.",
     "Kept the animation transparent, theme-aware and responsive, with high-resolution rendering, viewport-aware pausing and reduced-motion support.",
