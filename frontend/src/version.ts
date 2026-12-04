@@ -1,8 +1,14 @@
-export const APP_VERSION = '1.18.9';
+export const APP_VERSION = '1.19.0';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.19.0', title: 'Finance-focused wireframe dashboard animation (PR #86)', changes: [
+    "Replaced the generic rotating globe with a finance-focused wireframe ledger connected to account nodes, with animated incoming and outgoing money flows.",
+    "Kept the animation transparent, theme-aware and responsive, with high-resolution rendering, viewport-aware pausing and reduced-motion support.",
+    "Made the Income recorded and Expenses recorded tiles equal-width and compact, keeping them left-aligned instead of stretching across the dashboard."
+  ]},
+
   { version: '1.18.9', title: 'Fix release notes TypeScript syntax (PR #85)', changes: [
     "Added the missing comma between dashboard release-note entries so the frontend TypeScript build can parse the release history."
   ]},
