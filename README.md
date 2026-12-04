@@ -4,7 +4,7 @@ A personal finance tracker built to manage accounts, income, expenses, transfers
 
 The project can be run locally in a browser, deployed as a web application, or packaged as a Windows desktop executable.
 
-> **Current application version:** 1.18.2
+> **Current application version:** 1.18.9
 
 ## Contents
 
@@ -342,6 +342,10 @@ The current application version is maintained in both:
 When preparing a release, update both version values and add the release notes to the top of `RELEASE_NOTES` in descending version order. Keep the release notes specific and user-facing.
 
 ### Recent release history
+
+**1.18.9 — Fix release notes TypeScript syntax (PR #85)**
+- Added the missing comma between dashboard release-note entries so the frontend TypeScript build can parse the release history.
+
 
 **1.18.8 — Restore original dashboard metric tile layout (PR #84)**
 - Moved the Income recorded and Expenses recorded tiles back into a horizontal row beneath the centered dashboard globe, matching the pre-animation dashboard arrangement.
