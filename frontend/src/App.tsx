@@ -186,6 +186,15 @@ function FinanceApp({onLogout}:{onLogout:()=>Promise<void>}){
  useEffect(()=>{
   if(tab!=='Accounts'||!accountsPinStatusLoaded||!accountsPinConfigured||accountsUnlocked)return;
   const handlePinKeyDown=(event:KeyboardEvent)=>{
+   if(event.key==='Backspace'){
+    event.preventDefault();
+    setPinInput(current=>{
+     if(!current.length)return current;
+     playPinSound('backspace');
+     return current.slice(0,-1);
+    });
+    return;
+   }
    if(event.location!==KeyboardEvent.DOM_KEY_LOCATION_NUMPAD||!/^[0-9]$/.test(event.key))return;
    event.preventDefault();
    const digit=event.key;
