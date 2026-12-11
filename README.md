@@ -4,7 +4,7 @@ A personal finance tracker built to manage accounts, income, expenses, transfers
 
 The project can be run locally in a browser, deployed as a web application, or packaged as a Windows desktop executable.
 
-> **Current application version:** 1.19.5
+> **Current application version:** 1.19.4
 
 ## Contents
 
@@ -344,12 +344,10 @@ When preparing a release, update both version values and add the release notes t
 
 ### Recent release history
 
-**1.19.5 — Add keyboard Backspace support for Accounts PIN (PR #91)**
+**1.19.4 — Accounts PIN keyboard support (PRs #90, #91)**
+- Allow digits typed on a PC keyboard's numeric keypad to enter the locked Accounts PIN, matching the on-screen number pad and retaining the four-digit limit.
 - Allow the physical keyboard's Backspace key to remove the last entered PIN digit, matching the on-screen backspace key and its feedback.
 - Synchronize the version displayed in the application with the current package and release version.
-
-**1.19.4 — Support physical keyboard numpad for Accounts PIN (PR #90)**
-- Allow digits typed on a PC keyboard's numeric keypad to enter the locked Accounts PIN, matching the on-screen number pad and retaining the four-digit limit.
 
 **1.19.3 — Disable production source-map generation (PR #89)**
 - Explicitly disabled Vite production source-map generation so original TypeScript sources and source maps are not emitted into the public frontend build.
