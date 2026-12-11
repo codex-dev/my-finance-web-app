@@ -1,8 +1,13 @@
-export const APP_VERSION = '1.19.3';
+export const APP_VERSION = '1.19.5';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.19.5', title: 'Add keyboard Backspace support for Accounts PIN (PR #91)', changes: [
+    "Allow the physical keyboard's Backspace key to remove the last entered PIN digit, matching the on-screen backspace key and its feedback.",
+    "Synchronize the version displayed in the application with the current package and release version."
+  ]},
+
   { version: '1.19.4', title: 'Support physical keyboard numpad for Accounts PIN (PR #90)', changes: [
     "Allow digits typed on a PC keyboard's numeric keypad to enter the locked Accounts PIN, matching the on-screen number pad and retaining the four-digit limit."
   ]},
