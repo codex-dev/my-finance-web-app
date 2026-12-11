@@ -183,6 +183,22 @@ function FinanceApp({onLogout}:{onLogout:()=>Promise<void>}){
  async function load(){return loadDatasets([...allDatasets,...(pendingPaymentsLoaded?['pendingPayments' as Dataset]:[]),...(paymentTypesLoaded?['paymentTypes' as Dataset]:[]),...(chartTransactionsLoaded?['chartTransactions' as Dataset]:[]),...(chartPendingPaymentsLoaded?['chartPendingPayments' as Dataset]:[])])}
  async function loadCategories(){return loadDatasets(['categories'])}
  function playPinSound(kind:'tap'|'backspace'|'error'|'success'|'lock'|'reset'){try{const AudioContextConstructor=window.AudioContext;if(!AudioContextConstructor)return;const context=new AudioContextConstructor();const oscillator=context.createOscillator();const gain=context.createGain();const now=context.currentTime;const duration=kind==='success'||kind==='reset'?0.22:0.16;const frequencies:{[key:string]:number}={tap:620,backspace:420,error:190,success:660,lock:300,reset:540};oscillator.type=kind==='error'?'triangle':'sine';oscillator.frequency.setValueAtTime(frequencies[kind],now);if(kind==='success')oscillator.frequency.setValueAtTime(880,now+0.1);if(kind==='lock')oscillator.frequency.exponentialRampToValueAtTime(180,now+duration);if(kind==='reset')oscillator.frequency.setValueAtTime(740,now+0.1);gain.gain.setValueAtTime(0.0001,now);gain.gain.exponentialRampToValueAtTime(0.09,now+0.012);gain.gain.exponentialRampToValueAtTime(0.0001,now+duration);oscillator.connect(gain);gain.connect(context.destination);oscillator.start(now);oscillator.stop(now+duration);oscillator.onended=()=>{void context.close();};}catch{}}
+ useEffect(()=>{
+  if(tab!=='Accounts'||!accountsPinStatusLoaded||!accountsPinConfigured||accountsUnlocked)return;
+  const handlePinKeyDown=(event:KeyboardEvent)=>{
+   if(event.location!==KeyboardEvent.DOM_KEY_LOCATION_NUMPAD||!/^[0-9]$/.test(event.key))return;
+   event.preventDefault();
+   const digit=event.key;
+   setPinInput(current=>{
+    if(current.length>=4)return current;
+    playPinSound('tap');
+    return current+digit;
+   });
+  };
+  window.addEventListener('keydown',handlePinKeyDown);
+  return ()=>window.removeEventListener('keydown',handlePinKeyDown);
+ },[tab,accountsPinStatusLoaded,accountsPinConfigured,accountsUnlocked]);
+
  async function submitAccountsPin(){try{const result=await request<{success:boolean;attempts_remaining:number;locked:boolean}>('/security/pin/verify',{method:'POST',body:JSON.stringify({pin:pinInput})});setPinAttempts(3-result.attempts_remaining);setPinInput('');if(result.locked){playPinSound('error');setPinError('Incorrect PIN. All sessions have been signed out.');await onLogout();return;}if(result.success){playPinSound('success');setPinError('');const expiresAt=Date.now()+lockDurationMinutes*60*1000;setLockExpiresAt(expiresAt);setLockSecondsLeft(lockDurationMinutes*60);setAccountsUnlocked(true);return;}playPinSound('error');setPinError(`Incorrect PIN, ${result.attempts_remaining} attempts are remaining`);}catch(e){setPinInput('');setPinError((e as Error).message||'Unable to verify PIN.');}}
  function lockAccountsNow(){playPinSound('lock');setAccountsUnlocked(false);setLockExpiresAt(null);setLockSecondsLeft(0);setPinInput('');setPinError('');}
  async function saveRecoveryPin(e:FormEvent){e.preventDefault();setRecoveryPinError('');if(!/^[0-9]{4}$/.test(recoveryPin)){setRecoveryPinError('Enter a 4-digit PIN.');return;}if(recoveryPin!==confirmRecoveryPin){setRecoveryPinError('The PIN entries do not match.');return;}setRecoveryPinBusy(true);try{await request('/security/pin',{method:'POST',body:JSON.stringify({pin:recoveryPin,recovery:true})});setMustChangePin(false);setAccountsPinConfigured(true);setAccountsUnlocked(false);setLockExpiresAt(null);setPinInput('');setPinError('');setLockSecondsLeft(0);setRecoveryPin('');setConfirmRecoveryPin('');setError('');await loadDatasets(allDatasets);setNotice('PIN reset successfully. Enter the new PIN to unlock Accounts.');}catch(error){setRecoveryPinError((error as Error).message||'Could not reset the PIN.');}finally{setRecoveryPinBusy(false);}}
