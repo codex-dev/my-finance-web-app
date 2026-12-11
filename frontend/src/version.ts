@@ -3,6 +3,10 @@ export const APP_VERSION = '1.19.3';
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.19.4', title: 'Support physical keyboard numpad for Accounts PIN (PR #90)', changes: [
+    "Allow digits typed on a PC keyboard's numeric keypad to enter the locked Accounts PIN, matching the on-screen number pad and retaining the four-digit limit."
+  ]},
+
   { version: '1.19.3', title: 'Disable production source-map generation (PR #89)', changes: [
     "Explicitly disabled Vite production source-map generation so original TypeScript sources and source maps are not emitted into the public frontend build."
   ]},
