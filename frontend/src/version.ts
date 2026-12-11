@@ -3,7 +3,7 @@ export const APP_VERSION = '1.19.3';
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
-  { version: '1.19.3', title: 'Disable production source-map generation', changes: [
+  { version: '1.19.3', title: 'Disable production source-map generation (PR #89)', changes: [
     "Explicitly disabled Vite production source-map generation so original TypeScript sources and source maps are not emitted into the public frontend build."
   ]},
 
