@@ -4,7 +4,7 @@ A personal finance tracker built to manage accounts, income, expenses, transfers
 
 The project can be run locally in a browser, deployed as a web application, or packaged as a Windows desktop executable.
 
-> **Current application version:** 1.19.4
+> **Current application version:** 1.19.5
 
 ## Contents
 
@@ -343,6 +343,10 @@ The current application version is maintained in both:
 When preparing a release, update both version values and add the release notes to the top of `RELEASE_NOTES` in descending version order. Keep the release notes specific and user-facing.
 
 ### Recent release history
+
+**1.19.5 — Add keyboard Backspace support for Accounts PIN (PR #91)**
+- Allow the physical keyboard's Backspace key to remove the last entered PIN digit, matching the on-screen backspace key and its feedback.
+- Synchronize the version displayed in the application with the current package and release version.
 
 **1.19.4 — Support physical keyboard numpad for Accounts PIN (PR #90)**
 - Allow digits typed on a PC keyboard's numeric keypad to enter the locked Accounts PIN, matching the on-screen number pad and retaining the four-digit limit.
