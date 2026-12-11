@@ -1,8 +1,12 @@
-export const APP_VERSION = '1.19.2';
+export const APP_VERSION = '1.19.3';
 
 // Keep this list in descending version order so the in-app release notes
 // always present the newest release first.
 export const RELEASE_NOTES = [
+  { version: '1.19.3', title: 'Disable production source-map generation (PR #89)', changes: [
+    "Explicitly disabled Vite production source-map generation so original TypeScript sources and source maps are not emitted into the public frontend build."
+  ]},
+
   { version: '1.19.2', title: 'Remove dashboard illustration and move income/expense totals to the top (PR #88)', changes: [
     "Removed the dashboard illustration and all associated animation effects.",
     "Moved the Income recorded and Expenses recorded tiles to the top of the Dashboard."

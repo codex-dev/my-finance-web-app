@@ -4,7 +4,7 @@ A personal finance tracker built to manage accounts, income, expenses, transfers
 
 The project can be run locally in a browser, deployed as a web application, or packaged as a Windows desktop executable.
 
-> **Current application version:** 1.19.2
+> **Current application version:** 1.19.3
 
 ## Contents
 
@@ -322,6 +322,7 @@ Before deploying, verify at least:
 - Protected backend API routes require a valid Supabase access token.
 - The backend checks the token's subject against `ALLOWED_USER_ID`, restricting access to the configured user.
 - Keep database credentials, JWT secrets and any privileged Supabase keys out of source control and frontend build variables.
+- Production Vite builds explicitly disable source-map generation, so original TypeScript source files and `.map` files are not emitted into the public frontend build. If source-level production debugging is needed later, introduce a private source-map storage/upload workflow before enabling source maps.
 - The frontend should use only the Supabase publishable/anon key.
 - The PWA service worker is intended to cache the application shell and static frontend assets only. It must not cache authenticated API responses or private financial records.
 - An installed PWA still requires network connectivity to retrieve and update cloud financial data; static asset caching is not a full offline finance-data mode.
@@ -342,6 +343,9 @@ The current application version is maintained in both:
 When preparing a release, update both version values and add the release notes to the top of `RELEASE_NOTES` in descending version order. Keep the release notes specific and user-facing.
 
 ### Recent release history
+
+**1.19.3 — Disable production source-map generation (PR #89)**
+- Explicitly disabled Vite production source-map generation so original TypeScript sources and source maps are not emitted into the public frontend build.
 
 **1.19.2 — Remove dashboard illustration and move income/expense totals to the top (PR #88)**
 - Removed the dashboard illustration and all associated animation effects.
