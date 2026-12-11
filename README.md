@@ -344,7 +344,7 @@ When preparing a release, update both version values and add the release notes t
 
 ### Recent release history
 
-**1.19.3 — Disable production source-map generation**
+**1.19.3 — Disable production source-map generation (PR #89)**
 - Explicitly disabled Vite production source-map generation so original TypeScript sources and source maps are not emitted into the public frontend build.
 
 **1.19.2 — Remove dashboard illustration and move income/expense totals to the top (PR #88)**
